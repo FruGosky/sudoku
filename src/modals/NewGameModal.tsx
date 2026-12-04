@@ -94,18 +94,19 @@ export function NewGameModal() {
 					>
 						Difficulty
 					</Text>
-					<Group grow className="new-game-modal__difficulty">
+					<Stack gap="xs" className="new-game-modal__difficulty">
 						{DIFFICULTIES.map((item) => (
 							<Button
 								key={item.value}
 								size="sm"
+								fullWidth
 								variant={pickedDiff === item.value ? 'filled' : 'outline'}
 								onClick={() => setPickedDiff(item.value)}
 							>
 								{item.label}
 							</Button>
 						))}
-					</Group>
+					</Stack>
 				</Stack>
 
 				<Group grow mt="xs">

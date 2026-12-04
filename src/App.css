@@ -1,5 +1,6 @@
 .app-shell {
   min-height: 100dvh;
+  overflow-x: clip;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -10,6 +11,8 @@
 
 .app-container {
   max-width: 480px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .hint-text {
@@ -51,6 +54,8 @@
 .sudoku-board-wrap {
   display: flex;
   justify-content: center;
+  width: 100%;
+  min-width: 0;
 }
 
 .sudoku-loading {
@@ -62,7 +67,8 @@
   border: 3px solid light-dark(var(--mantine-color-gray-9), var(--mantine-color-gray-3));
   border-radius: 8px;
   overflow: hidden;
-  width: min(100%, 420px);
+  width: 100%;
+  max-width: 420px;
   aspect-ratio: 1;
   background: light-dark(white, var(--mantine-color-dark-6));
 }
@@ -85,7 +91,7 @@
 .sudoku-cell {
 	flex: 1;
 	min-width: 0;
-	min-height: 44px;
+	min-height: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -314,6 +320,11 @@
 }
 
 .number-pad {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: 100%;
+  min-width: 0;
   padding: 0.15rem 0;
 }
 
@@ -367,8 +378,31 @@
   background: var(--mantine-color-red-6);
 }
 
+.game-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  gap: 0.35rem;
+}
+
+.game-toolbar > :first-child {
+  justify-self: start;
+  min-width: 0;
+}
+
+.game-toolbar > :nth-child(2) {
+  justify-self: center;
+}
+
+.game-toolbar > :last-child {
+  justify-self: end;
+  flex-shrink: 0;
+}
+
 .game-mode-block {
   line-height: 1.2;
+  min-width: 0;
 }
 
 .game-timer {
@@ -489,6 +523,7 @@ body.game-over-fx .app-shell {
 
 .new-game-modal__difficulty {
 	margin-top: 0.15rem;
+	width: 100%;
 }
 
 .game-over-modal__body {
@@ -529,8 +564,35 @@ body.game-over-fx .app-shell {
   }
 }
 
+@media (max-width: 22.5em) {
+  .game-toolbar > :last-child {
+    padding-inline: 0.5rem;
+    font-size: 0.7rem;
+  }
+
+  .player-lives {
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+  }
+
+  .number-pad {
+    gap: 0.25rem;
+  }
+
+  .number-pad__key,
+  .number-pad__notes-toggle,
+  .number-pad__slot--empty {
+    min-height: 40px;
+    font-size: 1rem;
+  }
+}
+
 @media (min-width: 48em) {
   .app-container {
     max-width: 520px;
+  }
+
+  .number-pad {
+    gap: 0.5rem;
   }
 }

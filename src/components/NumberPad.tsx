@@ -4,7 +4,7 @@ import { useHighlightDigit } from '@hooks/useHighlightDigit';
 import { IconPencil } from '@icons/UiIcons';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { cn } from '@utils/cn';
-import { SimpleGrid, Tooltip } from '@mantine/core';
+import { Tooltip } from '@mantine/core';
 
 export function NumberPad() {
 	const applyDigit = useSudokuStore((s) => s.applyDigit);
@@ -17,9 +17,7 @@ export function NumberPad() {
 	const disabled = gameStatus !== 'playing';
 
 	return (
-		<SimpleGrid
-			cols={10}
-			spacing="xs"
+		<div
 			className={cn('number-pad', isNoteMode && 'number-pad--notes-mode')}
 		>
 			<Tooltip label="Toggle notes (N / Tab)" withArrow>
@@ -87,6 +85,6 @@ export function NumberPad() {
 					</button>
 				);
 			})}
-		</SimpleGrid>
+		</div>
 	);
 }
