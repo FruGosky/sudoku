@@ -92,6 +92,8 @@
 	flex: 1;
 	min-width: 0;
 	min-height: 0;
+	container-type: size;
+	overflow: hidden;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -250,24 +252,31 @@
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  padding: 2px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  padding: 3cqmin;
   box-sizing: border-box;
+  overflow: hidden;
 }
 
 .sudoku-grid--killer .sudoku-cell__notes {
-  padding-top: 0.5rem;
+  padding-top: 14cqmin;
+  padding-left: 4cqmin;
+  padding-right: 3cqmin;
+  padding-bottom: 2cqmin;
 }
 
 .sudoku-grid--killer .sudoku-cell--cage-label .sudoku-cell__notes {
-  padding-top: 0.82rem;
-  padding-left: 0.35rem;
+  padding-top: 22cqmin;
+  padding-left: 6cqmin;
 }
 
 .note-cell {
-  font-size: clamp(0.45rem, 2.2vw, 0.65rem);
-  line-height: 1.1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  font-size: 24cqmin;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -281,8 +290,7 @@
 .note-cell--highlight {
   color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-yellow-3));
   font-weight: 800;
-  font-size: clamp(0.55rem, 2.6vw, 0.75rem);
-  transform: scale(1.08);
+  font-size: 27cqmin;
   text-shadow: 0 0 1px currentColor;
 }
 
