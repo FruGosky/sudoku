@@ -1,0 +1,71 @@
+# Sudoku
+
+Cross-platform sudoku (browser + installable PWA) built with React, Vite, TypeScript, and Mantine.
+
+**Full reference:** [docs/GAME.md](docs/GAME.md) (rules, controls, architecture, publishing).
+
+## Play locally
+
+```bash
+npm install
+npm run dev
+```
+
+```bash
+npm run build
+npm run preview
+```
+
+## Publish (share a link)
+
+For a **static** game like this, **GitHub Pages** is the better default (free CDN, no server). **Railway** is for backends and APIs; use it later if you add accounts or multiplayer. See [docs/GAME.md — Publishing](docs/GAME.md#publishing-share-a-link).
+
+Push to GitHub, enable **Pages → GitHub Actions**, then open `https://<user>.github.io/<repo>/`.
+
+## Controls
+
+- **1–9** — place value or toggle note (depends on Notes mode)
+- **N / Tab** — toggle Notes mode
+- **Arrow keys** — move selection
+- **Escape** — clear cell selection
+- **Mobile:** tap outside the grid, toggle a digit on the pad, then tap cells to stamp; tap a cell to select it normally
+
+## Rules (v1)
+
+- 3 lives (mistakes)
+- Notes with gray invalid-red when they conflict with **your** locked correct cells in the same row, column, or box
+- Wrong placements stay editable; any digit clears a wrong value back to notes
+- Easy / medium / hard by clue count
+
+## Architecture
+
+- [`src/engine/`](src/engine/) — pure puzzle logic (no React)
+- [`src/stores/useSudokuStore.ts`](src/stores/useSudokuStore.ts) — game orchestration
+- [`src/persistence/`](src/persistence/) — `GamePersistencePort` (localStorage today)
+
+## Future extension points
+
+### Google Play / App Store (Capacitor)
+
+1. `npm install @capacitor/core @capacitor/cli @capacitor/android`
+2. `npx cap init` and point `webDir` to `dist`
+3. `npm run build && npx cap sync`
+4. Open Android Studio; reuse the same responsive UI
+
+No game logic changes required.
+
+### Cloud save
+
+Implement `GamePersistencePort` in [`src/persistence/`](src/persistence/) with your API and swap the export in [`src/persistence/index.ts`](src/persistence/index.ts).
+
+### Monetization (ads / IAP)
+
+Add Capacitor plugins behind small interfaces (e.g. `MonetizationPort`) so the core store never imports store SDKs directly.
+
+### Killer sudoku
+
+Extend `src/engine/` with cage types, sum validation, and a killer generator; add cage overlay components. Classic mode stays unchanged.
+
+## Armed digit vs selection
+
+With **no cell selected**, tapping a number on the pad **arms** that digit (highlighting all matching cells). Tap the same number again to disarm. With a **cell selected**, the pad applies to that cell instead.

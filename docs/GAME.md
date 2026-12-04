@@ -1,0 +1,197 @@
+# Sudoku — game reference
+
+Single-page Sudoku for browser (PWA). Offline-first: puzzles and saves run on the device.
+
+---
+
+## Tech stack
+
+| Layer | Choice |
+|--------|--------|
+| UI | React 19, TypeScript, Mantine 9 |
+| Build | Vite 8, PWA (`vite-plugin-pwa`) |
+| State | Zustand |
+| Logic | Pure TS in `src/engine/` (no React) |
+| Save | `localStorage` via `GamePersistencePort` |
+
+---
+
+## How to run
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm run build        # production → dist/
+npm run preview      # serve dist locally
+```
+
+---
+
+## Publishing (share a link)
+
+### GitHub Pages vs Railway
+
+| | **GitHub Pages** | **Railway** |
+|--|------------------|-------------|
+| **Best for** | Static sites (this game) | APIs, databases, servers |
+| **Cost** | Free for public repos | Free tier limited; paid for always-on |
+| **Setup** | Build `dist`, upload static files | Deploy app process or static |
+| **Backend** | None needed | Useful if you add one later |
+| **This project** | **Recommended** | Overkill until you add a server |
+
+The game is a **static** Vite build: HTML + JS + CSS. No server logic required. GitHub Pages serves it from a CDN; share `https://<user>.github.io/<repo>/`.
+
+**Railway** fits when you host Node/Python, Postgres, multiplayer, accounts, etc. You *can* serve `dist` there, but Pages is simpler and free for sharing.
+
+### Deploy to GitHub Pages
+
+1. Push the repo to GitHub (repo name e.g. `sudoku`).
+2. Repo **Settings → Pages → Build and deployment**: Source = **GitHub Actions**.
+3. Push to `main` / `master` — workflow [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) builds with `VITE_BASE_PATH=/<repo-name>/` and deploys.
+4. Share the URL from the Actions / Pages tab.
+
+Manual build (if repo name is `sudoku`):
+
+```bash
+npm run build:gh-pages   # uses base /sudoku/
+```
+
+If the repo has a **different name**, set `VITE_BASE_PATH=/<repo-name>/` when building.
+
+### Other ways to share temporarily
+
+- `npm run build && npm run preview` on your machine + tunnel (ngrok, etc.)
+- Zip `dist/` and host on any static host (Cloudflare Pages, Netlify — same idea as Pages)
+
+---
+
+## Rules
+
+- **Grid:** 9×9, nine 3×3 boxes.
+- **Lives:** 3 mistakes → game over.
+- **Givens:** Locked at start.
+- **Correct entry:** Locks like a given (same look as givens).
+- **Wrong entry:** Red digit, −1 life; underlying **notes** kept.
+- **Clear wrong:** Any digit 1–9 on that cell clears the wrong value back to notes (no extra life cost).
+- **Win:** All cells filled correctly.
+- **Difficulty:** Easy / Medium / Hard by **number of givens** (clue count).
+
+Approximate givens:
+
+| Mode | Clues |
+|------|--------|
+| Easy | 40–46 |
+| Harder | Medium 32–39, Hard 24–31 |
+
+---
+
+## Notes
+
+- Toggle: **N**, **Tab**, or **✎** on the pad (first key before `1`).
+- Pad in notes mode: digit keys **outlined**; in value mode: **filled** when armed.
+- Notes button: **filled** when notes ON (green dot), **outlined** when OFF (red dot).
+- In note mode: tap 1–9 to **toggle** a note in a cell.
+- **Invalid notes (red):** Only from **your locked correct** cells in same row, column, or box — never from hidden solution.
+- After a correct placement, that digit is **removed from notes** in peers.
+
+---
+
+## Input
+
+### Keyboard
+
+| Input | Action |
+|--------|--------|
+| 1–9 | Place or note (mode-dependent) |
+| N / Tab | Toggle notes mode |
+| ↑ ↓ ← → | Move selection |
+| Escape | Clear selection |
+
+### Mouse / touch
+
+- Click cell → select.
+- Click outside grid (not pad) → deselect.
+- With no selection: tap digit on pad → **arm** digit; tap cells to stamp.
+- Armed digit again → disarm.
+
+### Completed digits
+
+When all **9** of a digit are locked correctly, that key **hides** from the pad; input for that digit is disabled.
+
+---
+
+## UI highlights
+
+- Row / column / box highlight on selection.
+- Same-digit highlight (stronger on values, bolder notes).
+- Selected cell: darker tint in the same color family (blue peers / yellow same-digit).
+- Toolbar: **Difficulty | lives | New game** (one row).
+- **New game:** Modal with outlined difficulty buttons, selected = filled; outside click = continue.
+- Win modal: confetti, no dismiss except **Play again**.
+- Lose modal: desaturated background, hearts shake; no rain (removed for performance).
+- Header: sound toggle (bell), theme toggle (sun/moon SVG).
+
+---
+
+## Sound (Web Audio)
+
+Stored preference: `localStorage` key `sudoku.soundsEnabled`.
+
+| Event | Sound |
+|--------|--------|
+| Correct place | Short click |
+| Complete all 9 of a digit | Extra chime after place |
+| Wrong | Low buzz |
+| Win | Short arpeggio |
+| Lose | Descending motif |
+
+---
+
+## Persistence
+
+- Autosave in progress games to `localStorage` (`sudoku.savedGame.v1`).
+- On load: **Continue** vs **New game** if a save exists.
+- Win/lose clears save.
+
+Future: implement `GamePersistencePort` for cloud without changing the store.
+
+---
+
+## Project layout
+
+```
+src/
+  engine/          # Generator, moves, notes, highlights, completed digits
+  stores/          # useSudokuStore
+  persistence/     # localStorage adapter + port interface
+  components/      # Board, pad, toolbar, hints
+  modals/          # Continue, new game, win, lose
+  audio/           # gameSounds, soundSettings
+  providers/       # Mantine, keyboard shortcuts
+  icons/           # UI SVG icons
+```
+
+---
+
+## Roadmap (not in v1)
+
+- **Capacitor** — Google Play / App Store wrapper around same `dist/`
+- **Killer Sudoku** — cages + sums in engine + UI
+- **Ads / IAP** — behind interfaces, likely with Capacitor
+- **Cloud save / accounts** — new `GamePersistencePort` implementation
+- **Timer, undo, hints** — deferred
+
+---
+
+## Armed digit vs selection
+
+| State | Pad tap behavior |
+|--------|-------------------|
+| Cell selected | Applies to that cell |
+| No selection | Arms/disarms digit for stamping |
+
+---
+
+## Credits
+
+Built as a browser-first Sudoku with mobile-friendly pad and PWA install support.
