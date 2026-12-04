@@ -1,14 +1,30 @@
 import type {
+	Cage,
 	CellState,
 	Difficulty,
 	GameStatus,
+	GameVariant,
 } from '@/types/game.types';
 
-export type SavedGame = {
+export type SavedGameV1 = {
 	version: 1;
 	difficulty: Difficulty;
 	cells: CellState[][];
 	solution: number[][];
+	livesLeft: number;
+	isNoteMode: boolean;
+	gameStatus: GameStatus;
+	savedAt: string;
+};
+
+export type SavedGame = {
+	version: 2;
+	difficulty: Difficulty;
+	gameVariant: GameVariant;
+	cells: CellState[][];
+	solution: number[][];
+	cages: Cage[];
+	cageMap: number[][];
 	livesLeft: number;
 	isNoteMode: boolean;
 	gameStatus: GameStatus;

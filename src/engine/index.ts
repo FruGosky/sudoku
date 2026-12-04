@@ -1,3 +1,4 @@
+export * from '@engine/killer';
 export * from '@engine/completedDigits';
 export * from '@engine/constants';
 export * from '@engine/generator';

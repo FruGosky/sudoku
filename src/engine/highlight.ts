@@ -1,3 +1,4 @@
+import { isSameCage } from '@engine/killer/cageMap';
 import { isPeer } from '@engine/peers';
 import { lockedDigitAt } from '@engine/grid';
 import type { CellState, Coord } from '@/types/game.types';
@@ -14,6 +15,7 @@ export function getCellHighlight(
 	coord: Coord,
 	selectedCell: Coord | null,
 	armedDigit: number | null,
+	cageMap?: number[][],
 ): { region: 'none' | 'peer' | 'selected'; digit: CellHighlight } {
 	const { row, col } = coord;
 	let region: 'none' | 'peer' | 'selected' = 'none';
@@ -21,7 +23,10 @@ export function getCellHighlight(
 	if (selectedCell) {
 		if (selectedCell.row === row && selectedCell.col === col) {
 			region = 'selected';
-		} else if (isPeer(selectedCell, coord)) {
+		} else if (
+			isPeer(selectedCell, coord) ||
+			(cageMap !== undefined && isSameCage(cageMap, selectedCell, coord))
+		) {
 			region = 'peer';
 		}
 	}

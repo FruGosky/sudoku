@@ -1,6 +1,14 @@
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+export type GameVariant = 'classic' | 'killer';
+
 export type Coord = { row: number; col: number };
+
+export type Cage = {
+	id: number;
+	sum: number;
+	cells: Coord[];
+};
 
 export type GameModal =
 	| null

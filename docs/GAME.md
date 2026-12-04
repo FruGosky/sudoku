@@ -65,6 +65,24 @@ If the repo has a **different name**, set `VITE_BASE_PATH=/<repo-name>/` when bu
 
 ---
 
+## Game modes
+
+### Classic
+Standard sudoku with clue count by difficulty.
+
+### Killer
+- Same sudoku rules (row, column, 3×3 box).
+- **Cage sums** (dashed outlines) plus some **givens** by difficulty (fewer than classic):
+  - Killer Easy: ~24–31 givens (about classic Hard)
+  - Killer Medium: ~17–23
+  - Killer Hard: ~10–16
+- Each cage: digits **unique**, sum equals the label.
+- Cages are mostly **2–3 cells**, up to **2 cages of 4** per puzzle.
+- Invalid notes also consider **locked digits in the same cage**.
+- Pick **Classic** or **Killer** in the **New game** modal.
+
+---
+
 ## Rules
 
 - **Grid:** 9×9, nine 3×3 boxes.

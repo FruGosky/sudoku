@@ -1,7 +1,8 @@
 import { gameSounds } from '@audio/gameSounds';
 import { isDigitComplete } from '@engine/completedDigits';
 import { GRID_SIZE } from '@engine/constants';
-import { generatePuzzle } from '@engine/generator';
+import { generateGame } from '@engine/killer/generator';
+import { NO_CAGE } from '@engine/killer/cageMap';
 import {
 	clearWrongValue,
 	initialLives,
@@ -11,16 +12,27 @@ import { gamePersistence } from '@persistence/index';
 import type { SavedGame } from '@persistence/types';
 import { create } from 'zustand';
 import type {
+	Cage,
 	CellState,
 	Coord,
 	Difficulty,
 	GameModal,
 	GameStatus,
+	GameVariant,
 } from '@/types/game.types';
+
+function emptyCageMap(): number[][] {
+	return Array.from({ length: GRID_SIZE }, () =>
+		Array(GRID_SIZE).fill(NO_CAGE),
+	);
+}
 
 type SudokuState = {
 	cells: CellState[][];
 	solution: number[][];
+	cages: Cage[];
+	cageMap: number[][];
+	gameVariant: GameVariant;
 	difficulty: Difficulty;
 	selectedCell: Coord | null;
 	armedDigit: number | null;
@@ -34,10 +46,11 @@ type SudokuState = {
 	bootstrap: () => void;
 	continueSavedGame: () => void;
 	discardSaveAndNewGame: () => void;
-	startNewGame: (difficulty?: Difficulty) => void;
+	startNewGame: (difficulty?: Difficulty, variant?: GameVariant) => void;
 	requestNewGame: () => void;
-	confirmNewGame: (difficulty?: Difficulty) => void;
+	confirmNewGame: (difficulty: Difficulty, variant: GameVariant) => void;
 	setDifficulty: (difficulty: Difficulty) => void;
+	setGameVariant: (variant: GameVariant) => void;
 	setSelectedCell: (coord: Coord | null) => void;
 	clearSelection: () => void;
 	toggleArmedDigit: (digit: number) => void;
@@ -45,7 +58,11 @@ type SudokuState = {
 	toggleNoteMode: () => void;
 	handleCellClick: (coord: Coord) => void;
 	applyDigit: (digit: number) => void;
-	applyDigitAt: (coord: Coord, digit: number) => void;
+	applyDigitAt: (
+		coord: Coord,
+		digit: number,
+		options?: { asNote?: boolean },
+	) => void;
 	moveSelection: (deltaRow: number, deltaCol: number) => void;
 	closeModal: () => void;
 	playAgain: () => void;
@@ -55,10 +72,13 @@ type SudokuState = {
 function buildSaveSnapshot(state: SudokuState): SavedGame | null {
 	if (state.gameStatus !== 'playing' || state.isGenerating) return null;
 	return {
-		version: 1,
+		version: 2,
 		difficulty: state.difficulty,
+		gameVariant: state.gameVariant,
 		cells: state.cells,
 		solution: state.solution,
+		cages: state.cages,
+		cageMap: state.cageMap,
 		livesLeft: state.livesLeft,
 		isNoteMode: state.isNoteMode,
 		gameStatus: state.gameStatus,
@@ -70,6 +90,9 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 	return {
 		cells: saved.cells,
 		solution: saved.solution,
+		cages: saved.cages,
+		cageMap: saved.cageMap,
+		gameVariant: saved.gameVariant,
 		difficulty: saved.difficulty,
 		livesLeft: saved.livesLeft,
 		isNoteMode: saved.isNoteMode,
@@ -84,6 +107,9 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 export const useSudokuStore = create<SudokuState>((set, get) => ({
 	cells: [],
 	solution: [],
+	cages: [],
+	cageMap: emptyCageMap(),
+	gameVariant: 'classic',
 	difficulty: 'medium',
 	selectedCell: null,
 	armedDigit: null,
@@ -100,7 +126,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			set({ openedModal: 'continue', ...loadIntoState(saved) });
 			return;
 		}
-		get().startNewGame('medium');
+		get().startNewGame('medium', 'classic');
 	},
 
 	continueSavedGame: () => {
@@ -115,16 +141,20 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	discardSaveAndNewGame: () => {
 		gamePersistence.clear();
 		set({ openedModal: null });
-		get().startNewGame(get().difficulty);
+		get().startNewGame(get().difficulty, get().gameVariant);
 	},
 
-	startNewGame: (difficulty) => {
+	startNewGame: (difficulty, variant) => {
 		const diff = difficulty ?? get().difficulty;
-		set({ isGenerating: true, difficulty: diff, openedModal: null });
-		const { cells, solution } = generatePuzzle(diff);
+		const gameVariant = variant ?? get().gameVariant;
+		set({ isGenerating: true, difficulty: diff, gameVariant, openedModal: null });
+		const generated = generateGame(gameVariant, diff);
 		set({
-			cells,
-			solution,
+			cells: generated.cells,
+			solution: generated.solution,
+			cages: generated.cages,
+			cageMap: generated.cageMap,
+			gameVariant,
 			difficulty: diff,
 			selectedCell: null,
 			armedDigit: null,
@@ -147,12 +177,14 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		set({ openedModal: 'newGame' });
 	},
 
-	confirmNewGame: (difficulty) => {
+	confirmNewGame: (difficulty, variant) => {
 		gamePersistence.clear();
-		get().startNewGame(difficulty);
+		get().startNewGame(difficulty, variant);
 	},
 
 	setDifficulty: (difficulty) => set({ difficulty }),
+
+	setGameVariant: (variant) => set({ gameVariant: variant }),
 
 	setSelectedCell: (coord) => set({ selectedCell: coord }),
 
@@ -199,8 +231,10 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		get().toggleArmedDigit(digit);
 	},
 
-	applyDigitAt: (coord, digit) => {
+	applyDigitAt: (coord, digit, options) => {
 		const state = get();
+		if (state.gameStatus !== 'playing' || state.isGenerating) return;
+
 		const { row, col } = coord;
 		const cell = state.cells[row]?.[col];
 		if (!cell || cell.isLocked) return;
@@ -214,6 +248,8 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 		if (isDigitComplete(state.cells, digit)) return;
 
+		const noteMode = options?.asNote === true ? true : state.isNoteMode;
+
 		const result = stampDigitOnCell(
 			state.cells,
 			state.solution,
@@ -221,7 +257,8 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			col,
 			digit,
 			state.livesLeft,
-			state.isNoteMode,
+			noteMode,
+			state.gameVariant === 'killer' ? state.cageMap : undefined,
 		);
 
 		const livesLeft = state.livesLeft - result.livesLost;
@@ -240,7 +277,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			gameSounds.lose();
 		} else if (result.livesLost > 0) {
 			gameSounds.wrong();
-		} else if (!state.isNoteMode) {
+		} else if (!noteMode) {
 			gameSounds.place();
 			const wasComplete = isDigitComplete(state.cells, digit);
 			const nowComplete = isDigitComplete(result.cells, digit);

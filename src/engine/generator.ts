@@ -76,7 +76,7 @@ function countSolutions(grid: number[][], limit = 2): number {
 	return count;
 }
 
-function generateSolution(): number[][] {
+export function generateSolution(): number[][] {
 	const grid = Array.from({ length: GRID_SIZE }, () =>
 		Array(GRID_SIZE).fill(0),
 	);
