@@ -10,6 +10,7 @@ import {
 } from '@engine/moves';
 import { gamePersistence } from '@persistence/index';
 import type { SavedGame } from '@persistence/types';
+import { displayElapsedMs, freezeTimer } from '@utils/formatElapsed';
 import { create } from 'zustand';
 import type {
 	Cage,
@@ -39,6 +40,8 @@ type SudokuState = {
 	isNoteMode: boolean;
 	livesLeft: number;
 	livesShakeNonce: number;
+	timerElapsedMs: number;
+	timerPlayingSince: number | null;
 	gameStatus: GameStatus;
 	openedModal: GameModal;
 	isGenerating: boolean;
@@ -83,6 +86,10 @@ function buildSaveSnapshot(state: SudokuState): SavedGame | null {
 		isNoteMode: state.isNoteMode,
 		gameStatus: state.gameStatus,
 		savedAt: new Date().toISOString(),
+		timerElapsedMs: displayElapsedMs(
+			state.timerElapsedMs,
+			state.timerPlayingSince,
+		),
 	};
 }
 
@@ -101,6 +108,8 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 		armedDigit: null,
 		openedModal: null,
 		isGenerating: false,
+		timerElapsedMs: saved.timerElapsedMs ?? 0,
+		timerPlayingSince: null,
 	};
 }
 
@@ -116,6 +125,8 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	isNoteMode: false,
 	livesLeft: initialLives(),
 	livesShakeNonce: 0,
+	timerElapsedMs: 0,
+	timerPlayingSince: null,
 	gameStatus: 'playing',
 	openedModal: null,
 	isGenerating: false,
@@ -135,7 +146,17 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			get().startNewGame();
 			return;
 		}
-		set({ ...loadIntoState(saved), openedModal: null });
+		const awayMs = Math.max(
+			0,
+			Date.now() - new Date(saved.savedAt).getTime(),
+		);
+		const baseMs = saved.timerElapsedMs ?? 0;
+		set({
+			...loadIntoState(saved),
+			openedModal: null,
+			timerElapsedMs: baseMs + awayMs,
+			timerPlayingSince: Date.now(),
+		});
 	},
 
 	discardSaveAndNewGame: () => {
@@ -161,6 +182,8 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			isNoteMode: false,
 			livesLeft: initialLives(),
 			livesShakeNonce: 0,
+			timerElapsedMs: 0,
+			timerPlayingSince: Date.now(),
 			gameStatus: 'playing',
 			openedModal: null,
 			isGenerating: false,
@@ -294,12 +317,18 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 		const shouldShake = result.livesLost > 0 || result.lost;
 
+		const timerUpdate =
+			result.won || result.lost
+				? freezeTimer(state.timerElapsedMs, state.timerPlayingSince)
+				: {};
+
 		set({
 			cells: result.cells,
 			livesLeft,
 			gameStatus,
 			openedModal,
 			armedDigit,
+			...timerUpdate,
 			livesShakeNonce: shouldShake
 				? get().livesShakeNonce + 1
 				: get().livesShakeNonce,

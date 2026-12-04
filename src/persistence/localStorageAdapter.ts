@@ -23,6 +23,7 @@ function migrateV1(saved: SavedGameV1): SavedGame {
 		isNoteMode: saved.isNoteMode,
 		gameStatus: saved.gameStatus,
 		savedAt: saved.savedAt,
+		timerElapsedMs: saved.timerElapsedMs ?? 0,
 	};
 }
 
@@ -34,7 +35,12 @@ export const localStorageAdapter: GamePersistencePort = {
 				localStorage.getItem('sudoku.savedGame.v1');
 			if (!raw) return null;
 			const parsed = JSON.parse(raw) as SavedGame | SavedGameV1;
-			if (parsed.version === 2) return parsed;
+			if (parsed.version === 2) {
+				return {
+					...parsed,
+					timerElapsedMs: parsed.timerElapsedMs ?? 0,
+				};
+			}
 			if (parsed.version === 1) return migrateV1(parsed);
 			return null;
 		} catch {

@@ -1,3 +1,5 @@
+import { ElapsedTimeStat } from '@components/ElapsedTimeStat';
+import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { Button, Modal, Stack, Text, Title } from '@mantine/core';
 import { useEffect } from 'react';
@@ -5,6 +7,8 @@ import { useEffect } from 'react';
 export function GameOverModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'gameOver');
 	const playAgain = useSudokuStore((s) => s.playAgain);
+	const difficulty = useSudokuStore((s) => s.difficulty);
+	const gameVariant = useSudokuStore((s) => s.gameVariant);
 
 	useEffect(() => {
 		if (!opened) return;
@@ -26,9 +30,13 @@ export function GameOverModal() {
 				<Title order={3} className="game-over-modal__title">
 					Game over
 				</Title>
+				<Text size="sm" fw={600}>
+					{formatGameModeLine(gameVariant, difficulty)}
+				</Text>
 				<Text size="sm" c="dimmed">
 					Three mistakes — try another puzzle.
 				</Text>
+				<ElapsedTimeStat />
 				<Button onClick={playAgain} fullWidth>
 					Play again
 				</Button>

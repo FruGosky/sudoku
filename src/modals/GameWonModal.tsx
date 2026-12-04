@@ -1,3 +1,5 @@
+import { ElapsedTimeStat } from '@components/ElapsedTimeStat';
+import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { Button, Modal, Stack, Text, Title } from '@mantine/core';
 import confetti from 'canvas-confetti';
@@ -6,6 +8,8 @@ import { useEffect } from 'react';
 export function GameWonModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'gameWon');
 	const playAgain = useSudokuStore((s) => s.playAgain);
+	const difficulty = useSudokuStore((s) => s.difficulty);
+	const gameVariant = useSudokuStore((s) => s.gameVariant);
 
 	useEffect(() => {
 		if (!opened) return;
@@ -45,9 +49,13 @@ export function GameWonModal() {
 		>
 			<Stack gap="md" align="center">
 				<Title order={3}>You won!</Title>
+				<Text size="sm" fw={600}>
+					{formatGameModeLine(gameVariant, difficulty)}
+				</Text>
 				<Text size="sm" c="dimmed">
 					Great solve.
 				</Text>
+				<ElapsedTimeStat />
 				<Button onClick={playAgain} fullWidth>
 					Play again
 				</Button>

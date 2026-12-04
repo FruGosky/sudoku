@@ -15,6 +15,7 @@ export type SavedGameV1 = {
 	isNoteMode: boolean;
 	gameStatus: GameStatus;
 	savedAt: string;
+	timerElapsedMs?: number;
 };
 
 export type SavedGame = {
@@ -29,6 +30,8 @@ export type SavedGame = {
 	isNoteMode: boolean;
 	gameStatus: GameStatus;
 	savedAt: string;
+	/** Total elapsed ms when saved (clock paused until continue). */
+	timerElapsedMs: number;
 };
 
 export interface GamePersistencePort {
