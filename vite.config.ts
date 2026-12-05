@@ -120,6 +120,7 @@ export default defineConfig({
 			'@modals': path.resolve(rootDir, './src/modals'),
 			'@scoring': path.resolve(rootDir, './src/scoring'),
 			'@leaderboard': path.resolve(rootDir, './src/leaderboard'),
+			'@matchHistory': path.resolve(rootDir, './src/matchHistory'),
 			'@utils': path.resolve(rootDir, './src/utils'),
 		},
 	},

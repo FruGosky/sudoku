@@ -8,6 +8,7 @@ import { SoundToggle } from '@components/SoundToggle';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { LeaderboardModal } from '@modals/LeaderboardModal';
+import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
 import { IconChevronLeft, IconMoon, IconSun } from '@icons/UiIcons';
 import { APP_VERSION } from '@/constants/appVersion';
@@ -57,6 +58,7 @@ export default function App() {
 	const requestLeaveHome = useSudokuStore((s) => s.requestLeaveHome);
 	const [editPlayerName, setEditPlayerName] = useState(false);
 	const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
 
 	useEffect(() => {
 		bootstrap();
@@ -152,11 +154,9 @@ export default function App() {
 						</Group>
 						<Group gap="xs">
 							<InstallAppButton />
-							{!onHome ? (
-								<LeaderboardButton
-									onOpen={() => setLeaderboardOpen(true)}
-								/>
-							) : null}
+							<LeaderboardButton
+								onOpen={() => setLeaderboardOpen(true)}
+							/>
 							<SoundToggle />
 							<ThemeToggle />
 						</Group>
@@ -167,7 +167,7 @@ export default function App() {
 					{onHome ? (
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}
-							onOpenLeaderboard={() => setLeaderboardOpen(true)}
+							onOpenMatchHistory={() => setMatchHistoryOpen(true)}
 						/>
 					) : gameReady ? (
 						<div className="game-screen">
@@ -204,6 +204,10 @@ export default function App() {
 			<LeaderboardModal
 				opened={leaderboardOpen}
 				onClose={() => setLeaderboardOpen(false)}
+			/>
+			<MatchHistoryModal
+				opened={matchHistoryOpen}
+				onClose={() => setMatchHistoryOpen(false)}
 			/>
 		</div>
 	);

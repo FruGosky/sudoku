@@ -32,6 +32,7 @@ export function upsertPersonalBestInList(
 		finalScore: input.finalScore,
 		baseScore: input.baseScore,
 		timeMult: input.timeMult,
+		timeFineBonus: input.timeFineBonus,
 		solvedCount: input.solvedCount,
 		elapsedMs: input.elapsedMs,
 		achievedAt,

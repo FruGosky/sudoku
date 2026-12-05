@@ -1,3 +1,4 @@
+import { normalizeLeaderboardEntry } from '@leaderboard/normalizeEntry';
 import { upsertPersonalBestInList } from '@leaderboard/upsertPersonalBest';
 import type {
 	LeaderboardEntry,
@@ -14,7 +15,7 @@ function readAll(): LeaderboardEntry[] {
 		if (!raw) return [];
 		const parsed = JSON.parse(raw) as LeaderboardEntry[];
 		if (!Array.isArray(parsed)) return [];
-		return parsed;
+		return parsed.map((entry) => normalizeLeaderboardEntry(entry));
 	} catch {
 		return [];
 	}

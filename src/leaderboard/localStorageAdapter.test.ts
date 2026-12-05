@@ -14,6 +14,7 @@ describe('localStorageLeaderboardAdapter', () => {
 			finalScore: 3000,
 			baseScore: 3000,
 			timeMult: 1,
+			timeFineBonus: 0,
 			solvedCount: 30,
 			elapsedMs: 300_000,
 		});
@@ -27,6 +28,7 @@ describe('localStorageLeaderboardAdapter', () => {
 			finalScore: 2500,
 			baseScore: 2500,
 			timeMult: 1,
+			timeFineBonus: -10,
 			solvedCount: 30,
 			elapsedMs: 400_000,
 		});

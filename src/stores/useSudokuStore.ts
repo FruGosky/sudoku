@@ -11,8 +11,13 @@ import {
 import { gamePersistence } from '@persistence/index';
 import type { SavedGame } from '@persistence/types';
 import { leaderboard } from '@leaderboard/index';
+import { matchHistory } from '@matchHistory/index';
 import { computeScore, type WinScoreSnapshot } from '@scoring/computeScore';
 import { countUserSolves } from '@scoring/countUserSolves';
+import {
+	buildMatchScoreSnapshot,
+	type MatchScoreSnapshot,
+} from '@scoring/matchScoreSnapshot';
 import { getPlayerName } from '@/player/playerName';
 import { displayElapsedMs, freezeTimer } from '@utils/formatElapsed';
 import { create } from 'zustand';
@@ -31,6 +36,26 @@ function emptyCageMap(): number[][] {
 	return Array.from({ length: GRID_SIZE }, () =>
 		Array(GRID_SIZE).fill(NO_CAGE),
 	);
+}
+
+function recordFinishedMatch(params: {
+	playerName: string | null;
+	gameVariant: GameVariant;
+	difficulty: Difficulty;
+	outcome: 'won' | 'lost';
+	cells: CellState[][];
+	elapsedMs: number;
+	score: MatchScoreSnapshot | null;
+}): void {
+	matchHistory.append({
+		playerName: params.playerName,
+		gameVariant: params.gameVariant,
+		difficulty: params.difficulty,
+		outcome: params.outcome,
+		elapsedMs: params.elapsedMs,
+		solvedCount: countUserSolves(params.cells),
+		score: params.score,
+	});
 }
 
 type SudokuState = {
@@ -367,6 +392,15 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			const solvedCount = countUserSolves(result.cells);
 			const breakdown = computeScore(solvedCount, elapsedMs);
 			const playerName = getPlayerName();
+			recordFinishedMatch({
+				playerName,
+				gameVariant: state.gameVariant,
+				difficulty: state.difficulty,
+				outcome: 'won',
+				cells: result.cells,
+				elapsedMs,
+				score: buildMatchScoreSnapshot(solvedCount, elapsedMs),
+			});
 			lastWinScore = {
 				...breakdown,
 				gameVariant: state.gameVariant,
@@ -384,6 +418,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 					finalScore: breakdown.finalScore,
 					baseScore: breakdown.baseScore,
 					timeMult: breakdown.timeMult,
+					timeFineBonus: breakdown.timeFineBonus,
 					solvedCount: breakdown.solvedCount,
 					elapsedMs: breakdown.elapsedMs,
 				});
@@ -404,6 +439,16 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			openedModal = 'gameOver';
 			gamePersistence.clear();
 			gameSounds.lose();
+			const elapsedMs = timerUpdate?.timerElapsedMs ?? 0;
+			recordFinishedMatch({
+				playerName: getPlayerName(),
+				gameVariant: state.gameVariant,
+				difficulty: state.difficulty,
+				outcome: 'lost',
+				cells: result.cells,
+				elapsedMs,
+				score: null,
+			});
 		} else if (result.livesLost > 0) {
 			gameSounds.wrong();
 		} else if (!noteMode) {

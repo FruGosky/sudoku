@@ -14,6 +14,7 @@ const mk = (
 	finalScore: 1000,
 	baseScore: 1000,
 	timeMult: 1,
+	timeFineBonus: 0,
 	solvedCount: 10,
 	elapsedMs: 100_000,
 	achievedAt: '2026-01-01T00:00:00.000Z',

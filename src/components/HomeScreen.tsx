@@ -5,10 +5,13 @@ import { Button, Paper, Text, UnstyledButton } from '@mantine/core';
 
 type Props = {
 	onEditPlayerName: () => void;
-	onOpenLeaderboard: () => void;
+	onOpenMatchHistory: () => void;
 };
 
-export function HomeScreen({ onEditPlayerName, onOpenLeaderboard }: Props) {
+export function HomeScreen({
+	onEditPlayerName,
+	onOpenMatchHistory,
+}: Props) {
 	const requestNewGame = useSudokuStore((s) => s.requestNewGame);
 	const playerName = usePlayerName();
 	const best =
@@ -98,10 +101,10 @@ export function HomeScreen({ onEditPlayerName, onOpenLeaderboard }: Props) {
 						size="md"
 						fullWidth
 						variant="subtle"
-						onClick={onOpenLeaderboard}
+						onClick={onOpenMatchHistory}
 						className="home-screen__secondary"
 					>
-						Leaderboard
+						Match history
 					</Button>
 				</div>
 			</div>

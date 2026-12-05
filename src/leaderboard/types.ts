@@ -8,6 +8,7 @@ export type LeaderboardEntry = {
 	finalScore: number;
 	baseScore: number;
 	timeMult: number;
+	timeFineBonus: number;
 	solvedCount: number;
 	elapsedMs: number;
 	achievedAt: string;
@@ -25,6 +26,7 @@ export type UpsertPersonalBestInput = {
 	finalScore: number;
 	baseScore: number;
 	timeMult: number;
+	timeFineBonus: number;
 	solvedCount: number;
 	elapsedMs: number;
 	achievedAt?: string;
