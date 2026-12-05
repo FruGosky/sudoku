@@ -283,27 +283,33 @@
   color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-5));
 }
 
-.note-cell--invalid {
+/* Conflicts with locked digits in row/col/box — always red (not only when digit is armed) */
+.sudoku-cell__notes .note-cell.note-cell--invalid,
+.sudoku-cell__notes .note-cell[data-invalid] {
   color: var(--mantine-color-red-6);
+  font-weight: 700;
 }
 
 .note-cell--highlight {
-  color: light-dark(var(--mantine-color-blue-8), var(--mantine-color-yellow-3));
-  font-weight: 800;
+  font-weight: 700;
   font-size: 27cqmin;
   text-shadow: 0 0 1px currentColor;
 }
 
-.sudoku-cell--same-digit .note-cell--highlight {
+.note-cell--highlight:not(.note-cell--invalid) {
+  color: var(--mantine-color-blue-6);
+}
+
+.sudoku-cell--same-digit .note-cell--highlight:not(.note-cell--invalid) {
   background: light-dark(
-    color-mix(in srgb, var(--mantine-color-yellow-3) 65%, transparent),
-    color-mix(in srgb, var(--mantine-color-yellow-8) 50%, transparent)
+    color-mix(in srgb, var(--mantine-color-blue-2) 65%, transparent),
+    color-mix(in srgb, var(--mantine-color-blue-9) 40%, transparent)
   );
   border-radius: 2px;
 }
 
-/* Invalid note beats gray default and blue/yellow digit highlight */
-.note-cell--invalid.note-cell--highlight {
+.sudoku-cell__notes .note-cell.note-cell--invalid.note-cell--highlight,
+.sudoku-cell__notes .note-cell[data-invalid].note-cell--highlight {
   color: var(--mantine-color-red-6);
 }
 

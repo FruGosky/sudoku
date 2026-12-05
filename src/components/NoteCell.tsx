@@ -16,6 +16,7 @@ export function NoteCell({ digit, isInvalid, highlight }: Props) {
 				isInvalid && 'note-cell--invalid',
 				highlight && 'note-cell--highlight',
 			)}
+			data-invalid={isInvalid ? '' : undefined}
 		>
 			{digit}
 		</span>

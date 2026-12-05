@@ -26,12 +26,7 @@ export function Cell({ row, col }: Props) {
 
 	const killer = gameVariant === 'killer';
 
-	const invalidNotes = getInvalidNotesForCell(
-		cells,
-		row,
-		col,
-		killer ? cageMap : undefined,
-	);
+	const invalidNotes = getInvalidNotesForCell(cells, row, col);
 	const { region, digit } = getCellHighlight(
 		cells,
 		{ row, col },

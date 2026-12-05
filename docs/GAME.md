@@ -21,6 +21,7 @@ Single-page Sudoku for browser (PWA). Offline-first: puzzles and saves run on th
 ```bash
 npm install
 npm run dev          # http://localhost:5173
+npm run test         # vitest (engine, store, pad, keyboard)
 npm run build        # production → dist/
 npm run preview      # serve dist locally
 ```
@@ -106,9 +107,8 @@ Standard sudoku with clue count by difficulty.
   - Killer Easy: ~24–31 givens (about classic Hard)
   - Killer Medium: ~17–23
   - Killer Hard: ~10–16
-- Each cage: digits **unique**, sum equals the label.
+- Each cage: digits must **sum** to the label (same sudoku row/column/box rules; digits may repeat in one cage when they sit in different 3×3 boxes).
 - Cages are mostly **2–3 cells**, up to **2 cages of 4** per puzzle.
-- Invalid notes also consider **locked digits in the same cage**.
 - Pick **Classic** or **Killer** in the **New game** modal.
 
 ---

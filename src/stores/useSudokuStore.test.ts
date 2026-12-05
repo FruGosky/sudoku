@@ -1,0 +1,124 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+	KNOWN_SOLUTION,
+	puzzleFromSolution,
+	seedPlayingClassic,
+} from '@/test/fixtures';
+import { cellsFromPuzzle } from '@engine/grid';
+import { useSudokuStore } from '@stores/useSudokuStore';
+
+describe('useSudokuStore', () => {
+	beforeEach(() => {
+		seedPlayingClassic();
+	});
+
+	it('arms digit for speed mode and stamps on cell click', () => {
+		const store = useSudokuStore.getState();
+		store.applyDigit(4);
+		expect(useSudokuStore.getState().armedDigit).toBe(4);
+		expect(useSudokuStore.getState().selectedCell).toBeNull();
+
+		store.handleCellClick({ row: 0, col: 2 });
+		const cell = useSudokuStore.getState().cells[0][2];
+		if (KNOWN_SOLUTION[0][2] === 4) {
+			expect(cell.isLocked).toBe(true);
+		} else {
+			expect(cell.isWrong).toBe(true);
+		}
+	});
+
+	it('selects cell and highlights its value on pad', () => {
+		useSudokuStore.getState().setSelectedCell({ row: 0, col: 0 });
+		expect(useSudokuStore.getState().selectedCell).toEqual({ row: 0, col: 0 });
+		expect(useSudokuStore.getState().armedDigit).toBeNull();
+	});
+
+	it('places via applyDigitAt when cell selected', () => {
+		const digit = KNOWN_SOLUTION[0][2];
+		useSudokuStore.getState().setSelectedCell({ row: 0, col: 2 });
+		useSudokuStore.getState().applyDigit(digit);
+		expect(useSudokuStore.getState().cells[0][2].isLocked).toBe(true);
+	});
+
+	it('toggles note with asNote option regardless of note mode', () => {
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, 4, { asNote: true });
+		expect(useSudokuStore.getState().cells[0][2].notes).toContain(4);
+	});
+
+	it('deducts life on wrong placement and clears wrong without extra life', () => {
+		const cells = cellsFromPuzzle(
+			puzzleFromSolution(KNOWN_SOLUTION, [
+				{ row: 0, col: 2 },
+				{ row: 3, col: 0 },
+			]),
+		);
+		useSudokuStore.setState({ cells, livesLeft: 3, gameStatus: 'playing' });
+		const wrong = 8;
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, wrong);
+		expect(useSudokuStore.getState().livesLeft).toBe(2);
+		expect(useSudokuStore.getState().cells[0][2].isWrong).toBe(true);
+
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, 1);
+		expect(useSudokuStore.getState().livesLeft).toBe(2);
+		expect(useSudokuStore.getState().cells[0][2].isWrong).toBe(false);
+	});
+
+	it('refuses to arm a digit that is already complete', () => {
+		useSudokuStore.getState().toggleArmedDigit(5);
+		expect(useSudokuStore.getState().armedDigit).toBeNull();
+	});
+
+	it('wins on last correct cell and freezes timer', () => {
+		useSudokuStore.setState({
+			timerElapsedMs: 1000,
+			timerPlayingSince: 5000,
+		});
+		const digit = KNOWN_SOLUTION[0][2];
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, digit);
+		const state = useSudokuStore.getState();
+		expect(state.gameStatus).toBe('won');
+		expect(state.openedModal).toBe('gameWon');
+		expect(state.timerPlayingSince).toBeNull();
+		expect(state.timerElapsedMs).toBeGreaterThanOrEqual(1000);
+	});
+
+	it('declares game over after three mistakes', () => {
+		const cells = cellsFromPuzzle(
+			puzzleFromSolution(KNOWN_SOLUTION, [
+				{ row: 0, col: 2 },
+				{ row: 3, col: 0 },
+				{ row: 4, col: 4 },
+			]),
+		);
+		useSudokuStore.setState({ cells, livesLeft: 3, gameStatus: 'playing' });
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, 8);
+		useSudokuStore.getState().applyDigitAt({ row: 3, col: 0 }, 4);
+		useSudokuStore.getState().applyDigitAt({ row: 4, col: 4 }, 4);
+		const state = useSudokuStore.getState();
+		expect(state.livesLeft).toBe(0);
+		expect(state.gameStatus).toBe('lost');
+		expect(state.openedModal).toBe('gameOver');
+	});
+
+	it('ignores edits on givens and when not playing', () => {
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 0 }, 9);
+		expect(useSudokuStore.getState().cells[0][0].value).toBe(5);
+		useSudokuStore.setState({ gameStatus: 'won' });
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, 4);
+		expect(useSudokuStore.getState().cells[0][2].isLocked).toBe(false);
+	});
+
+	it('wraps selection and disarms speed mode on move', () => {
+		useSudokuStore.getState().toggleArmedDigit(4);
+		useSudokuStore.getState().setSelectedCell({ row: 0, col: 8 });
+		useSudokuStore.getState().moveSelection(0, 1);
+		expect(useSudokuStore.getState().selectedCell).toEqual({ row: 0, col: 0 });
+		expect(useSudokuStore.getState().armedDigit).toBeNull();
+	});
+
+	it('disarms on second pad press of same digit', () => {
+		useSudokuStore.getState().toggleArmedDigit(4);
+		useSudokuStore.getState().toggleArmedDigit(4);
+		expect(useSudokuStore.getState().armedDigit).toBeNull();
+	});
+});

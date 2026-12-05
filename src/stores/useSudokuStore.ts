@@ -281,7 +281,6 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			digit,
 			state.livesLeft,
 			noteMode,
-			state.gameVariant === 'killer' ? state.cageMap : undefined,
 		);
 
 		const livesLeft = state.livesLeft - result.livesLost;

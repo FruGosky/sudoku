@@ -1,10 +1,6 @@
 import { MAX_LIVES } from '@engine/constants';
 import { cloneCells } from '@engine/grid';
-import {
-	pruneNoteFromCage,
-	pruneNoteFromPeers,
-	toggleNoteInCell,
-} from '@engine/notes';
+import { pruneNoteFromPeers, toggleNoteInCell } from '@engine/notes';
 import type { CellState } from '@/types/game.types';
 
 export type ApplyValueResult = {
@@ -32,7 +28,6 @@ export function applyValueToCell(
 	row: number,
 	col: number,
 	digit: number,
-	cageMap?: number[][],
 ): ApplyValueResult {
 	const cell = cells[row][col];
 	if (cell.isLocked) {
@@ -49,7 +44,6 @@ export function applyValueToCell(
 		target.isLocked = true;
 		target.notes = [];
 		pruneNoteFromPeers(next, row, col, digit);
-		if (cageMap) pruneNoteFromCage(next, cageMap, row, col, digit);
 		const won = next.every((rowCells) =>
 			rowCells.every((c) => c.isLocked && !c.isWrong),
 		);
@@ -80,7 +74,6 @@ export function stampDigitOnCell(
 	digit: number,
 	livesLeft: number,
 	isNoteMode: boolean,
-	cageMap?: number[][],
 ): { cells: CellState[][]; livesLost: number; won: boolean; lost: boolean } {
 	if (isNoteMode) {
 		return {
@@ -101,14 +94,7 @@ export function stampDigitOnCell(
 		};
 	}
 
-	const result = applyValueToCell(
-		cells,
-		solution,
-		row,
-		col,
-		digit,
-		cageMap,
-	);
+	const result = applyValueToCell(cells, solution, row, col, digit);
 	const newLives = livesLeft - result.livesLost;
 	const lost =
 		result.livesLost > 0 && newLives <= 0 && !result.won;

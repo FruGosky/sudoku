@@ -1,5 +1,6 @@
-import { BOX_SIZE, DIFFICULTY_CLUE_RANGES, GRID_SIZE } from '@engine/constants';
+import { DIFFICULTY_CLUE_RANGES, GRID_SIZE } from '@engine/constants';
 import { cellsFromPuzzle } from '@engine/grid';
+import { isValidPlacement, puzzleHasUniqueSolution } from '@engine/sudokuRules';
 import type { CellState } from '@/types/game.types';
 import type { Difficulty } from '@/types/game.types';
 
@@ -10,28 +11,6 @@ function shuffle<T>(array: T[]): T[] {
 		[copy[i], copy[j]] = [copy[j], copy[i]];
 	}
 	return copy;
-}
-
-function isValidPlacement(
-	grid: number[][],
-	row: number,
-	col: number,
-	num: number,
-): boolean {
-	for (let c = 0; c < GRID_SIZE; c++) {
-		if (grid[row][c] === num) return false;
-	}
-	for (let r = 0; r < GRID_SIZE; r++) {
-		if (grid[r][col] === num) return false;
-	}
-	const boxRow = Math.floor(row / BOX_SIZE) * BOX_SIZE;
-	const boxCol = Math.floor(col / BOX_SIZE) * BOX_SIZE;
-	for (let r = boxRow; r < boxRow + BOX_SIZE; r++) {
-		for (let c = boxCol; c < boxCol + BOX_SIZE; c++) {
-			if (grid[r][c] === num) return false;
-		}
-	}
-	return true;
 }
 
 function fillGrid(grid: number[][]): boolean {
@@ -48,32 +27,6 @@ function fillGrid(grid: number[][]): boolean {
 		}
 	}
 	return true;
-}
-
-function countSolutions(grid: number[][], limit = 2): number {
-	let count = 0;
-	const work = grid.map((row) => [...row]);
-
-	function solve(): void {
-		if (count >= limit) return;
-		for (let row = 0; row < GRID_SIZE; row++) {
-			for (let col = 0; col < GRID_SIZE; col++) {
-				if (work[row][col] !== 0) continue;
-				for (let num = 1; num <= 9; num++) {
-					if (!isValidPlacement(work, row, col, num)) continue;
-					work[row][col] = num;
-					solve();
-					work[row][col] = 0;
-					if (count >= limit) return;
-				}
-				return;
-			}
-		}
-		count++;
-	}
-
-	solve();
-	return count;
 }
 
 export function generateSolution(): number[][] {
@@ -107,7 +60,7 @@ function carvePuzzle(
 		const backup = puzzle[row][col];
 		puzzle[row][col] = 0;
 		const testGrid = puzzle.map((r) => [...r]);
-		if (countSolutions(testGrid, 2) !== 1) {
+		if (!puzzleHasUniqueSolution(testGrid)) {
 			puzzle[row][col] = backup;
 		} else {
 			clues--;

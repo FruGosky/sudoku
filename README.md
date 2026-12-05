@@ -12,6 +12,9 @@ npm run dev
 ```
 
 ```bash
+npm run test             # game logic + UI regression suite
+npm run test:watch       # vitest in watch mode
+
 npm run build
 npm run preview          # http://localhost:4173/
 
