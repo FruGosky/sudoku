@@ -1,6 +1,6 @@
 import type { LeaderboardEntry } from '@leaderboard/types';
 
-const STORAGE_KEY = 'sudoku.leaderboard.globalCache.v1';
+const STORAGE_KEY = 'sudoku.leaderboard.globalCache.v2';
 
 export function readGlobalLeaderboardCache(): LeaderboardEntry[] {
 	try {

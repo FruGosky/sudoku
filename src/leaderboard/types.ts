@@ -4,6 +4,8 @@ export type LeaderboardEntry = {
 	id: string;
 	/** Set for global (cloud) rows — used to highlight the signed-in user. */
 	userId?: string;
+	/** Resolved public avatar URL (cloud rows); absent for device-only scores. */
+	avatarUrl?: string | null;
 	playerName: string;
 	gameVariant: GameVariant;
 	difficulty: Difficulty;

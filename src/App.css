@@ -900,6 +900,14 @@
   letter-spacing: -0.02em;
 }
 
+.leaderboard-table__player {
+  min-width: 0;
+}
+
+.leaderboard-table__avatar {
+  flex-shrink: 0;
+}
+
 .leaderboard-table__row--you {
   background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6)) !important;
 }

@@ -7,6 +7,8 @@ import {
 } from '@/constants/gameLabels';
 import { usePlayerName } from '@/player/playerName';
 import type { Difficulty, GameVariant } from '@/types/game.types';
+import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
+import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { useGlobalLeaderboard } from '@/cloud/hooks/useGlobalLeaderboard';
 import {
@@ -19,6 +21,8 @@ import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import {
 	Anchor,
+	Avatar,
+	Group,
 	Modal,
 	NativeSelect,
 	SegmentedControl,
@@ -47,6 +51,10 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const playerName = usePlayerName();
 	const { user } = useAuth();
+	const { profile: accountProfile } = useAccountProfile();
+	const selfAvatarUrl = user
+		? resolveProfileAvatarUrl({ user, profile: accountProfile ?? null })
+		: null;
 	const { entries: sourceEntries, isGlobal } = useGlobalLeaderboard(opened);
 	const [modeFilter, setModeFilter] = useState<GameVariant | 'all'>('all');
 	const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
@@ -155,6 +163,8 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 												: diffFilter === 'all'
 													? DIFFICULTY_LABELS[entry.difficulty]
 													: '—';
+									const avatarUrl =
+										entry.avatarUrl ?? (isYou ? selfAvatarUrl : null);
 									return (
 										<Table.Tr
 											key={entry.id}
@@ -164,28 +174,50 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 										>
 											<Table.Td>{index + 1}</Table.Td>
 											<Table.Td fw={isYou ? 700 : 500}>
-												{entry.userId && onOpenProfile ? (
-													<Anchor
-														component="button"
-														type="button"
-														size="sm"
-														fw="inherit"
-														className="leaderboard-table__player-link"
-														onClick={() => {
-															onOpenProfile(entry.userId!);
-														}}
+												<Group
+													gap="xs"
+													wrap="nowrap"
+													className="leaderboard-table__player"
+												>
+													<Avatar
+														src={avatarUrl ?? undefined}
+														imageProps={
+															avatarUrl
+																? { referrerPolicy: 'no-referrer' }
+																: undefined
+														}
+														size={28}
+														radius="xl"
+														color="gray"
+														className="leaderboard-table__avatar"
 													>
-														{entry.playerName}
-													</Anchor>
-												) : (
-													entry.playerName
-												)}
-												{isYou ? (
-													<Text span size="xs" c="dimmed">
-														{' '}
-														(you)
-													</Text>
-												) : null}
+														{entry.playerName.charAt(0).toUpperCase()}
+													</Avatar>
+													<span>
+														{entry.userId && onOpenProfile ? (
+															<Anchor
+																component="button"
+																type="button"
+																size="sm"
+																fw="inherit"
+																className="leaderboard-table__player-link"
+																onClick={() => {
+																	onOpenProfile(entry.userId!);
+																}}
+															>
+																{entry.playerName}
+															</Anchor>
+														) : (
+															entry.playerName
+														)}
+														{isYou ? (
+															<Text span size="xs" c="dimmed">
+																{' '}
+																(you)
+															</Text>
+														) : null}
+													</span>
+												</Group>
 											</Table.Td>
 											<Table.Td>
 												{showMode ? (

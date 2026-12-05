@@ -1,5 +1,7 @@
+import { resolvePublicProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getAccountProfile } from '@/cloud/profileStore';
+import { mapPublicProfile, type PublicProfile } from '@/cloud/profiles';
 import { getSupabase } from '@/cloud/supabaseClient';
 import type { LeaderboardEntry, UpsertPersonalBestInput } from '@leaderboard/types';
 import type { Difficulty, GameVariant } from '@/types/game.types';
@@ -15,20 +17,29 @@ type LeaderboardRow = {
 	solved_count: number;
 	elapsed_ms: number;
 	achieved_at: string;
-	profiles: { display_name: string } | { display_name: string }[] | null;
+	profiles: Record<string, unknown> | Record<string, unknown>[] | null;
 };
 
+function joinedPublicProfile(
+	profiles: LeaderboardRow['profiles'],
+): PublicProfile | null {
+	const raw = Array.isArray(profiles) ? profiles[0] : profiles;
+	if (!raw || typeof raw !== 'object') return null;
+	return mapPublicProfile(raw);
+}
+
 function rowToEntry(row: LeaderboardRow): LeaderboardEntry | null {
-	const profile = row.profiles;
-	const playerName = Array.isArray(profile)
-		? profile[0]?.display_name
-		: profile?.display_name;
+	const publicProfile = joinedPublicProfile(row.profiles);
+	const playerName = publicProfile?.display_name;
 	if (!playerName) return null;
 	const id = `${row.user_id}|${row.game_variant}|${row.difficulty}`;
 	return {
 		id,
 		userId: row.user_id,
 		playerName,
+		avatarUrl: publicProfile
+			? resolvePublicProfileAvatarUrl(publicProfile)
+			: null,
 		gameVariant: row.game_variant,
 		difficulty: row.difficulty,
 		finalScore: row.final_score,
@@ -122,7 +133,7 @@ export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
 			solved_count,
 			elapsed_ms,
 			achieved_at,
-			profiles ( display_name )
+			profiles ( display_name, updated_at, avatar_path, avatar_source, google_avatar_url )
 		`,
 		)
 		.order('final_score', { ascending: false })

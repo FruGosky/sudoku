@@ -21,7 +21,7 @@ const PROFILE_COLUMNS =
 const PUBLIC_PROFILE_COLUMNS =
 	'id, display_name, updated_at, avatar_path, avatar_source, google_avatar_url';
 
-function mapPublicProfile(data: Record<string, unknown>): PublicProfile {
+export function mapPublicProfile(data: Record<string, unknown>): PublicProfile {
 	const avatar_path =
 		typeof data.avatar_path === 'string' ? data.avatar_path : null;
 	return {
