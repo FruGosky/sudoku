@@ -16,6 +16,7 @@ import { useState } from 'react';
 
 type Props = {
 	onEditUsername: () => void;
+	onOpenMatchHistory: () => void;
 };
 
 function GuestAvatarGlyph() {
@@ -32,7 +33,10 @@ function GuestAvatarGlyph() {
 	);
 }
 
-export function UserAccountMenu({ onEditUsername }: Props) {
+export function UserAccountMenu({
+	onEditUsername,
+	onOpenMatchHistory,
+}: Props) {
 	const { configured, user } = useAuth();
 	const { profile } = useAccountProfile();
 	const { colorScheme, toggleColorScheme } = useMantineColorScheme();
@@ -108,6 +112,8 @@ export function UserAccountMenu({ onEditUsername }: Props) {
 				<Menu.Item onClick={onEditUsername}>
 					{user ? 'Change username' : localName ? 'Change player name' : 'Set player name'}
 				</Menu.Item>
+
+				<Menu.Item onClick={onOpenMatchHistory}>Match history</Menu.Item>
 
 				{configured && !user ? (
 					<Menu.Item

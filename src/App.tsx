@@ -137,6 +137,7 @@ export default function App() {
 							<SoundToggle />
 							<UserAccountMenu
 								onEditUsername={() => setEditPlayerName(true)}
+								onOpenMatchHistory={() => setMatchHistoryOpen(true)}
 							/>
 						</Group>
 					</Group>
