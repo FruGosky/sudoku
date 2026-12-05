@@ -540,6 +540,89 @@ body.game-over-fx .app-shell {
 	width: 100%;
 }
 
+/* Difficulty: outline when idle, filled when selected (green / amber / red). */
+
+.new-game-modal__difficulty-btn.mantine-Button-root {
+	font-weight: 500;
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.new-game-modal__difficulty-btn--selected.mantine-Button-root {
+	font-weight: 600;
+}
+
+.new-game-modal__difficulty-btn--easy.mantine-Button-root[data-variant='outline'] {
+	background-color: transparent;
+	border-color: light-dark(#34d399, #6ee7b7);
+	color: light-dark(#059669, #6ee7b7);
+}
+
+.new-game-modal__difficulty-btn--easy.mantine-Button-root[data-variant='outline']:hover {
+	background-color: light-dark(
+		color-mix(in srgb, #10b981 8%, transparent),
+		color-mix(in srgb, #10b981 12%, transparent)
+	);
+}
+
+.new-game-modal__difficulty-btn--easy.mantine-Button-root[data-variant='filled'] {
+	border-color: transparent;
+	background-color: light-dark(#059669, #047857);
+	color: #ffffff;
+}
+
+.new-game-modal__difficulty-btn--easy.mantine-Button-root[data-variant='filled']:hover {
+	background-color: light-dark(#047857, #059669);
+}
+
+.new-game-modal__difficulty-btn--medium.mantine-Button-root[data-variant='outline'] {
+	background-color: transparent;
+	border-color: light-dark(#fbbf24, #fcd34d);
+	color: light-dark(#d97706, #fbbf24);
+}
+
+.new-game-modal__difficulty-btn--medium.mantine-Button-root[data-variant='outline']:hover {
+	background-color: light-dark(
+		color-mix(in srgb, #f59e0b 8%, transparent),
+		color-mix(in srgb, #f59e0b 12%, transparent)
+	);
+}
+
+.new-game-modal__difficulty-btn--medium.mantine-Button-root[data-variant='filled'] {
+	border-color: transparent;
+	background-color: light-dark(#d97706, #b45309);
+	color: light-dark(#ffffff, #fffbeb);
+}
+
+.new-game-modal__difficulty-btn--medium.mantine-Button-root[data-variant='filled']:hover {
+	background-color: light-dark(#b45309, #d97706);
+}
+
+.new-game-modal__difficulty-btn--hard.mantine-Button-root[data-variant='outline'] {
+	background-color: transparent;
+	border-color: light-dark(#f87171, #fca5a5);
+	color: light-dark(#dc2626, #f87171);
+}
+
+.new-game-modal__difficulty-btn--hard.mantine-Button-root[data-variant='outline']:hover {
+	background-color: light-dark(
+		color-mix(in srgb, #ef4444 8%, transparent),
+		color-mix(in srgb, #ef4444 12%, transparent)
+	);
+}
+
+.new-game-modal__difficulty-btn--hard.mantine-Button-root[data-variant='filled'] {
+	border-color: transparent;
+	background-color: light-dark(#dc2626, #b91c1c);
+	color: #ffffff;
+}
+
+.new-game-modal__difficulty-btn--hard.mantine-Button-root[data-variant='filled']:hover {
+	background-color: light-dark(#b91c1c, #dc2626);
+}
+
 .game-over-modal__body {
   animation: game-over-shake 0.55s ease;
 }

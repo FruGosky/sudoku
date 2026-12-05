@@ -101,17 +101,24 @@ export function NewGameModal() {
 						Difficulty
 					</Text>
 					<Stack gap="xs" className="new-game-modal__difficulty">
-						{DIFFICULTIES.map((item) => (
-							<Button
-								key={item.value}
-								size="sm"
-								fullWidth
-								variant={pickedDiff === item.value ? 'filled' : 'outline'}
-								onClick={() => setPickedDiff(item.value)}
-							>
-								{item.label}
-							</Button>
-						))}
+						{DIFFICULTIES.map((item) => {
+							const selected = pickedDiff === item.value;
+							return (
+								<Button
+									key={item.value}
+									size="sm"
+									fullWidth
+									variant={selected ? 'filled' : 'outline'}
+									aria-pressed={selected}
+									className={`new-game-modal__difficulty-btn new-game-modal__difficulty-btn--${item.value}${
+										selected ? ' new-game-modal__difficulty-btn--selected' : ''
+									}`}
+									onClick={() => setPickedDiff(item.value)}
+								>
+									{item.label}
+								</Button>
+							);
+						})}
 					</Stack>
 				</Stack>
 
