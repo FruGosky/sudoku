@@ -100,5 +100,5 @@ To remove **all** accounts too, uncomment `delete from auth.users;` at the botto
 - `profiles` — display name + optional `avatar_path` (1:1 with `auth.users`)
 - Storage `avatars` — public read; signed-in users upload `{user_id}/avatar.jpg` only
 - `leaderboard_entries` — one personal best per user × mode × difficulty
-- `match_history` — per-user log; `client_id` dedupes device uploads
+- `match_history` — per-user log; `client_id` dedupes device uploads; **public read** (profile / leaderboard visibility); insert still own-row only
 - RPC `upsert_leaderboard_entry` — same tie-break as the client

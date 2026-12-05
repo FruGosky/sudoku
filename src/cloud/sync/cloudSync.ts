@@ -16,6 +16,7 @@ import {
 	invalidateUserLeaderboardEntries,
 	refreshUserLeaderboardEntries,
 } from '@/cloud/userLeaderboardEntriesStore';
+import { clearUserMatchHistoryCache } from '@/cloud/userMatchHistoryStore';
 import {
 	clearAccountProfile,
 	refreshAccountProfile,
@@ -111,6 +112,7 @@ async function runOnAuthChange(): Promise<void> {
 		clearAccountProfile();
 		clearAccountBestScore();
 		clearUserLeaderboardEntriesCache();
+		clearUserMatchHistoryCache();
 		return;
 	}
 

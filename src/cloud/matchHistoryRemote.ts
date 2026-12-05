@@ -33,11 +33,13 @@ function rowToEntry(row: MatchHistoryRow): MatchHistoryEntry {
 	};
 }
 
-export async function fetchRemoteMatchHistory(): Promise<MatchHistoryEntry[]> {
+const MATCH_HISTORY_PUBLIC_LIMIT = 200;
+
+export async function fetchUserMatchHistory(
+	userId: string,
+): Promise<MatchHistoryEntry[]> {
 	const supabase = getSupabase();
 	if (!supabase) return [];
-	const userId = getAuthSnapshot().user?.id;
-	if (!userId) return [];
 
 	const { data, error } = await supabase
 		.from('match_history')
@@ -45,10 +47,17 @@ export async function fetchRemoteMatchHistory(): Promise<MatchHistoryEntry[]> {
 			'id, client_id, player_name, game_variant, difficulty, outcome, elapsed_ms, solved_count, score, finished_at',
 		)
 		.eq('user_id', userId)
-		.order('finished_at', { ascending: false });
+		.order('finished_at', { ascending: false })
+		.limit(MATCH_HISTORY_PUBLIC_LIMIT);
 
 	if (error || !data) return [];
 	return (data as MatchHistoryRow[]).map(rowToEntry);
+}
+
+export async function fetchRemoteMatchHistory(): Promise<MatchHistoryEntry[]> {
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return [];
+	return fetchUserMatchHistory(userId);
 }
 
 export async function insertRemoteMatch(

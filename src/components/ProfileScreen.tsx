@@ -8,8 +8,8 @@ import type { ProfileViewTarget } from '@/types/game.types';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { canEditProfileIdentity } from '@/profile/profileEditCapability';
+import { useProfileMatchHistory } from '@/cloud/hooks/useProfileMatchHistory';
 import { usePlayerName } from '@/player/playerName';
-import { matchHistory } from '@matchHistory/index';
 import { useState } from 'react';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
@@ -55,7 +55,15 @@ export function ProfileScreen({ target }: Props) {
 		? savedName
 		: profile.displayName;
 
-	const matchRows = profile.isSelf ? matchHistory.list() : [];
+	const {
+		entries: matchRows,
+		loading: matchHistoryLoading,
+		showSyncedNote: matchHistorySyncedNote,
+	} = useProfileMatchHistory({
+		profileUserId: profile.userId,
+		isSelf: profile.isSelf,
+		refreshKey: profileRefreshKey,
+	});
 
 	const bumpProfile = () => setProfileRefreshKey((k) => k + 1);
 
@@ -193,12 +201,24 @@ export function ProfileScreen({ target }: Props) {
 					</Table.ScrollContainer>
 				</Stack>
 
-				{profile.isSelf ? (
+				{profile.userId !== null ? (
 					<Stack gap="xs">
 						<Text size="sm" fw={600}>
 							Match history
 						</Text>
-						<MatchHistoryTable entries={matchRows} maxHeight={280} />
+						{matchHistorySyncedNote ? (
+							<Text size="xs" c="dimmed">
+								Games synced to the cloud. Offline play on their device may
+								appear after they sign in.
+							</Text>
+						) : null}
+						{matchHistoryLoading ? (
+							<Text size="sm" c="dimmed">
+								Loading match history…
+							</Text>
+						) : (
+							<MatchHistoryTable entries={matchRows} maxHeight={280} />
+						)}
 					</Stack>
 				) : null}
 			</Stack>
