@@ -27,6 +27,8 @@ export type WinScoreSnapshot = ScoreBreakdown & {
 	storedBestScore: number | null;
 	/** Points above previous personal best; null if first record or not improved. */
 	beatPreviousBy: number | null;
+	/** Admin testing tools were used on this run. */
+	leaderboardExcluded?: boolean;
 };
 
 function clamp(value: number, min: number, max: number): number {

@@ -1,4 +1,8 @@
 import { gameSounds } from '@audio/gameSounds';
+import {
+	autoFillNotesFromResolved,
+	clearAllNotes,
+} from '@engine/autoNotes';
 import { isDigitComplete } from '@engine/completedDigits';
 import { GRID_SIZE } from '@engine/constants';
 import { generateGame } from '@engine/killer/generator';
@@ -79,6 +83,8 @@ type SudokuState = {
 	openedModal: GameModal;
 	isGenerating: boolean;
 	lastWinScore: WinScoreSnapshot | null;
+	/** Win on this run is not submitted to the leaderboard (admin testing). */
+	leaderboardExcluded: boolean;
 
 	bootstrap: () => void;
 	continueSavedGame: () => void;
@@ -107,6 +113,8 @@ type SudokuState = {
 	previewLostBoard: () => void;
 	playAgain: () => void;
 	persist: () => void;
+	adminAutoFillNotes: () => void;
+	adminClearAllNotes: () => void;
 };
 
 function homeIdleState(): Partial<SudokuState> {
@@ -127,6 +135,7 @@ function homeIdleState(): Partial<SudokuState> {
 		openedModal: null,
 		isGenerating: false,
 		lastWinScore: null,
+		leaderboardExcluded: false,
 	};
 }
 
@@ -148,6 +157,7 @@ function buildSaveSnapshot(state: SudokuState): SavedGame | null {
 			state.timerElapsedMs,
 			state.timerPlayingSince,
 		),
+		leaderboardExcluded: state.leaderboardExcluded,
 	};
 }
 
@@ -168,6 +178,7 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 		isGenerating: false,
 		timerElapsedMs: saved.timerElapsedMs ?? 0,
 		timerPlayingSince: null,
+		leaderboardExcluded: saved.leaderboardExcluded ?? false,
 	};
 }
 
@@ -191,6 +202,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	openedModal: null,
 	isGenerating: false,
 	lastWinScore: null,
+	leaderboardExcluded: false,
 
 	bootstrap: () => {
 		const saved = gamePersistence.load();
@@ -240,6 +252,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			gameVariant,
 			openedModal: null,
 			lastWinScore: null,
+			leaderboardExcluded: false,
 		});
 		const generated = generateGame(gameVariant, diff);
 		set({
@@ -410,9 +423,10 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				personalBestImproved: false,
 				storedBestScore: null,
 				beatPreviousBy: null,
+				leaderboardExcluded: state.leaderboardExcluded,
 			};
 			const saveName = getLeaderboardSaveName();
-			if (saveName) {
+			if (saveName && !state.leaderboardExcluded) {
 				const upsert = leaderboard.upsertPersonalBest({
 					playerName: saveName,
 					gameVariant: state.gameVariant,
@@ -507,5 +521,34 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	persist: () => {
 		const snapshot = buildSaveSnapshot(get());
 		if (snapshot) gamePersistence.save(snapshot);
+	},
+
+	adminAutoFillNotes: () => {
+		const state = get();
+		if (
+			state.gameStatus !== 'playing' ||
+			state.isGenerating ||
+			state.cells.length === 0
+		) {
+			return;
+		}
+		set({
+			cells: autoFillNotesFromResolved(state.cells),
+			leaderboardExcluded: true,
+		});
+		get().persist();
+	},
+
+	adminClearAllNotes: () => {
+		const state = get();
+		if (
+			state.gameStatus !== 'playing' ||
+			state.isGenerating ||
+			state.cells.length === 0
+		) {
+			return;
+		}
+		set({ cells: clearAllNotes(state.cells) });
+		get().persist();
 	},
 }));

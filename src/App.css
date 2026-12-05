@@ -836,6 +836,59 @@
   gap: 0.25rem;
 }
 
+.game-toolbar__auto-notes-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 5px;
+  border-radius: var(--mantine-radius-sm);
+  border: 2px solid var(--mantine-color-grape-5);
+  background: light-dark(
+    var(--mantine-color-grape-0),
+    rgb(59 41 85 / 55%)
+  );
+  color: light-dark(var(--mantine-color-grape-8), var(--mantine-color-grape-2));
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.game-toolbar__auto-notes-btn:hover {
+  background: light-dark(
+    var(--mantine-color-grape-1),
+    rgb(59 41 85 / 75%)
+  );
+  border-color: var(--mantine-color-grape-6);
+}
+
+.game-toolbar__auto-notes-btn:focus-visible {
+  outline: 2px solid var(--mantine-color-grape-6);
+  outline-offset: 2px;
+}
+
+.game-toolbar__auto-notes-badge {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--mantine-color-grape-6);
+  color: white;
+  box-shadow: 0 0 0 1px light-dark(white, var(--mantine-color-dark-7));
+}
+
 .match-history-modal__header {
   padding-left: 0.75rem;
   padding-right: 0.75rem;

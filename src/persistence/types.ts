@@ -32,6 +32,8 @@ export type SavedGame = {
 	savedAt: string;
 	/** Total elapsed ms when saved (clock paused until continue). */
 	timerElapsedMs: number;
+	/** Set when admin testing tools were used — win does not post to leaderboard. */
+	leaderboardExcluded?: boolean;
 };
 
 export interface GamePersistencePort {

@@ -129,6 +129,10 @@ export function GameWonModal() {
 									{formatScorePoints(lastWinScore.finalScore)})
 								</Text>
 							)
+						) : lastWinScore.leaderboardExcluded ? (
+							<Text size="sm" c="red" ta="center" fw={600}>
+								Admin test run — not saved to the leaderboard.
+							</Text>
 						) : configured && user ? (
 							<Text size="sm" c="dimmed" ta="center">
 								Set your player name to save this device’s local leaderboard.
