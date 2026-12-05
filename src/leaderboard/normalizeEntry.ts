@@ -7,6 +7,6 @@ export function normalizeLeaderboardEntry(
 	const timeFineBonus =
 		typeof raw.timeFineBonus === 'number'
 			? raw.timeFineBonus
-			: computeTimeFineBonus(raw.solvedCount, raw.elapsedMs);
+			: computeTimeFineBonus(raw.solvedCount, raw.elapsedMs, raw.difficulty);
 	return { ...raw, timeFineBonus };
 }

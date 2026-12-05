@@ -131,6 +131,12 @@ Approximate givens:
 
 ---
 
+## Scoring
+
+Wins produce a five-digit score from cells you solved, time, variant (classic / killer), and difficulty. Leaderboard upsert uses the same breakdown. Design goals, formula, and how to recalibrate constants are documented in **[SCORING.md](SCORING.md)**.
+
+---
+
 ## Notes
 
 - Toggle: **N**, **Tab**, or **✎** on the pad (first key before `1`).

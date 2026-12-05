@@ -404,7 +404,12 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 			const elapsedMs = timerUpdate?.timerElapsedMs ?? 0;
 			const solvedCount = countUserSolves(result.cells);
-			const breakdown = computeScore(solvedCount, elapsedMs);
+			const breakdown = computeScore(
+				solvedCount,
+				elapsedMs,
+				state.gameVariant,
+				state.difficulty,
+			);
 			const playerName = getLeaderboardSaveName() ?? getPlayerName();
 			recordFinishedMatch({
 				playerName,
@@ -413,7 +418,12 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				outcome: 'won',
 				cells: result.cells,
 				elapsedMs,
-				score: buildMatchScoreSnapshot(solvedCount, elapsedMs),
+				score: buildMatchScoreSnapshot(
+					solvedCount,
+					elapsedMs,
+					state.gameVariant,
+					state.difficulty,
+				),
 			});
 			lastWinScore = {
 				...breakdown,

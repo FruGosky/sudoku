@@ -1,10 +1,11 @@
 import {
-	PAR_SECONDS_PER_CELL,
-	POINTS_PER_CELL,
 	TIME_MULT_AT_PAR,
 	TIME_MULT_MAX,
 	TIME_MULT_MIN,
 	TIME_MULT_SLOPE,
+	TIME_FINE_POINTS_PER_SECOND,
+	computeRawBaseScore,
+	parSecondsPerCell,
 } from '@scoring/constants';
 import type { Difficulty, GameVariant } from '@/types/game.types';
 
@@ -38,10 +39,11 @@ function clamp(value: number, min: number, max: number): number {
 export function computeTimeMultiplier(
 	solvedCount: number,
 	elapsedMs: number,
+	difficulty: Difficulty,
 ): number {
 	if (solvedCount <= 0) return TIME_MULT_AT_PAR;
 	const elapsedSeconds = Math.max(elapsedMs / 1000, 1);
-	const parSeconds = solvedCount * PAR_SECONDS_PER_CELL;
+	const parSeconds = solvedCount * parSecondsPerCell(difficulty);
 	const ratio = parSeconds / elapsedSeconds;
 	const raw = TIME_MULT_AT_PAR + TIME_MULT_SLOPE * (ratio - 1);
 	return clamp(raw, TIME_MULT_MIN, TIME_MULT_MAX);
@@ -50,23 +52,27 @@ export function computeTimeMultiplier(
 export function computeTimeFineBonus(
 	solvedCount: number,
 	elapsedMs: number,
+	difficulty: Difficulty,
 ): number {
 	if (solvedCount <= 0) return 0;
-	const parMs = solvedCount * PAR_SECONDS_PER_CELL * 1000;
+	const parCell = parSecondsPerCell(difficulty);
+	const parMs = solvedCount * parCell * 1000;
 	const secFromPar = Math.trunc((elapsedMs - parMs) / 1000);
-	/** Within the same whole second, slower elapsed loses up to 9 pts. */
 	const subSecondTiebreak = Math.trunc((elapsedMs % 1000) / 100);
-	return -secFromPar - subSecondTiebreak;
+	return (-secFromPar - subSecondTiebreak) * TIME_FINE_POINTS_PER_SECOND;
 }
 
 export function computeScore(
 	solvedCount: number,
 	elapsedMs: number,
+	gameVariant: GameVariant = 'classic',
+	difficulty: Difficulty = 'medium',
 ): ScoreBreakdown {
-	const baseScore = solvedCount * POINTS_PER_CELL;
-	const timeMult = computeTimeMultiplier(solvedCount, elapsedMs);
-	const timeFineBonus = computeTimeFineBonus(solvedCount, elapsedMs);
-	const multComponent = Math.round(baseScore * timeMult);
+	const rawBase = computeRawBaseScore(solvedCount, gameVariant, difficulty);
+	const baseScore = Math.round(rawBase);
+	const timeMult = computeTimeMultiplier(solvedCount, elapsedMs, difficulty);
+	const timeFineBonus = computeTimeFineBonus(solvedCount, elapsedMs, difficulty);
+	const multComponent = Math.round(rawBase * timeMult);
 	const finalScore = multComponent + timeFineBonus;
 	return {
 		solvedCount,
