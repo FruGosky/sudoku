@@ -26,8 +26,16 @@ export function getAdminEmails(): string[] {
 	return cachedList;
 }
 
-export function isAdminUser(user: User | null | undefined): boolean {
-	const email = user?.email;
+export function getPermanentAdminEmails(): string[] {
+	return getAdminEmails();
+}
+
+export function isPermanentAdminEmail(email: string | null | undefined): boolean {
 	if (!email) return false;
-	return getAdminEmails().includes(normalizeEmail(email));
+	return getPermanentAdminEmails().includes(normalizeEmail(email));
+}
+
+/** Permanent admins from build config (`VITE_ADMIN_EMAILS`). */
+export function isAdminUser(user: User | null | undefined): boolean {
+	return isPermanentAdminEmail(user?.email);
 }

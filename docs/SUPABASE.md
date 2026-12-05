@@ -12,8 +12,16 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
    - [`20251205210000_profile_avatar_source.sql`](../supabase/migrations/20251205210000_profile_avatar_source.sql) (`avatar_source`: Google / custom / initials)
    - [`20251205220000_admin_profile_edit.sql`](../supabase/migrations/20251205220000_admin_profile_edit.sql) (admins can edit any profile + avatar in Storage)
    - [`20251205230000_admin_emails_manage.sql`](../supabase/migrations/20251205230000_admin_emails_manage.sql) (admins can list/add/remove `app_admin_emails` from the in-game **Admins** page)
+   - [`20251205240000_admin_self_bootstrap_insert.sql`](../supabase/migrations/20251205240000_admin_self_bootstrap_insert.sql) (optional: first sign-in seeds empty `app_admin_emails`)
 
-**Bootstrap the first admin** (once) in SQL — same email as in `VITE_ADMIN_EMAILS`:
+**Admin model**
+
+| Source | Role |
+|--------|------|
+| `VITE_ADMIN_EMAILS` (`.env.local` + GitHub Actions secret `VITE_ADMIN_EMAILS`) | **Permanent** admins — always see admin UI after deploy; listed on **Admins** page |
+| `app_admin_emails` table | **Extra** admins — add/remove via **Admins** (`/admin`) in the game |
+
+Permanent admins are mirrored into Supabase on sign-in (so profile/avatar edits work). **Bootstrap once** in SQL if mirror fails:
 
 ```sql
 insert into public.app_admin_emails (email) values
@@ -21,7 +29,7 @@ insert into public.app_admin_emails (email) values
 on conflict (email) do nothing;
 ```
 
-After that, use account menu → **Admins** (`/admin`) to add or remove others. Without at least one row in `app_admin_emails`, profile edits for other players will fail in Supabase even if `VITE_ADMIN_EMAILS` is set.
+Changing permanent admins: update `VITE_ADMIN_EMAILS`, redeploy (push to `main` / run Pages workflow). Players are unaffected.
 
 ## 2. Google OAuth
 

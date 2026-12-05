@@ -1,7 +1,5 @@
-import { isAdminUser } from '@/admin/adminEmails';
-import { useAuth } from '@/cloud/auth/useAuth';
+import { useAdminAccess } from '@/admin/adminAccess';
 
 export function useIsAdmin(): boolean {
-	const { user } = useAuth();
-	return isAdminUser(user);
+	return useAdminAccess().isAdmin;
 }

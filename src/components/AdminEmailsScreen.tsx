@@ -1,6 +1,7 @@
+import { useAdminAccess } from '@/admin/adminAccess';
+import { isPermanentAdminEmail } from '@/admin/adminEmails';
 import {
 	addAppAdminEmail,
-	fetchAppAdminEmails,
 	removeAppAdminEmail,
 } from '@/cloud/appAdminEmails';
 import { useAuth } from '@/cloud/auth/useAuth';
@@ -13,7 +14,7 @@ import {
 	Text,
 	TextInput,
 } from '@mantine/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 
 function TrashIcon() {
 	return (
@@ -23,35 +24,80 @@ function TrashIcon() {
 	);
 }
 
+function EmailRow({
+	email,
+	myEmail,
+	subtitle,
+	canRemove,
+	removeBusy,
+	onRemove,
+}: {
+	email: string;
+	myEmail: string | null;
+	subtitle?: string;
+	canRemove: boolean;
+	removeBusy: boolean;
+	onRemove?: () => void;
+}) {
+	return (
+		<Paper withBorder radius="md" p="sm">
+			<Group justify="space-between" wrap="nowrap">
+				<Stack gap={0}>
+					<Text size="sm" fw={email === myEmail ? 600 : 400}>
+						{email}
+						{email === myEmail ? (
+							<Text span size="xs" c="dimmed" fw={500}>
+								{' '}
+								(you)
+							</Text>
+						) : null}
+					</Text>
+					{subtitle ? (
+						<Text size="xs" c="dimmed">
+							{subtitle}
+						</Text>
+					) : null}
+				</Stack>
+				{canRemove && onRemove ? (
+					<ActionIcon
+						variant="subtle"
+						color="red"
+						aria-label={`Remove ${email}`}
+						disabled={removeBusy}
+						loading={removeBusy}
+						onClick={onRemove}
+					>
+						<TrashIcon />
+					</ActionIcon>
+				) : null}
+			</Group>
+		</Paper>
+	);
+}
+
 export function AdminEmailsScreen() {
 	const { user } = useAuth();
-	const [emails, setEmails] = useState<string[]>([]);
-	const [loading, setLoading] = useState(true);
+	const {
+		permanentEmails,
+		dbOnlyEmails,
+		dbLoaded,
+		refreshDbAdmins,
+	} = useAdminAccess();
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [draft, setDraft] = useState('');
 	const [addError, setAddError] = useState<string | null>(null);
 	const [addBusy, setAddBusy] = useState(false);
 	const [removeBusyEmail, setRemoveBusyEmail] = useState<string | null>(null);
 
-	const reload = useCallback(async () => {
-		setLoading(true);
-		setLoadError(null);
-		const result = await fetchAppAdminEmails();
-		setLoading(false);
-		if (!result.ok) {
-			setLoadError(result.error);
-			setEmails([]);
-			return;
-		}
-		setEmails(result.emails);
-	}, []);
-
-	useEffect(() => {
-		void reload();
-	}, [reload]);
+	const myEmail = user?.email?.trim().toLowerCase() ?? null;
 
 	async function onAdd(): Promise<void> {
 		if (addBusy) return;
+		const normalized = draft.trim().toLowerCase();
+		if (isPermanentAdminEmail(normalized)) {
+			setAddError('That email is already a permanent admin (app config).');
+			return;
+		}
 		setAddBusy(true);
 		setAddError(null);
 		const result = await addAppAdminEmail(draft);
@@ -61,7 +107,8 @@ export function AdminEmailsScreen() {
 			return;
 		}
 		setDraft('');
-		await reload();
+		setLoadError(null);
+		await refreshDbAdmins();
 	}
 
 	async function onRemove(email: string): Promise<void> {
@@ -73,23 +120,22 @@ export function AdminEmailsScreen() {
 			setLoadError(result.error);
 			return;
 		}
-		await reload();
+		setLoadError(null);
+		await refreshDbAdmins();
 	}
-
-	const myEmail = user?.email?.trim().toLowerCase() ?? null;
 
 	return (
 		<Stack gap="lg" className="admin-emails-screen">
 			<Paper withBorder radius="lg" p="md">
 				<Stack gap="sm">
 					<Text size="sm" c="dimmed">
-						Admins can edit any profile and manage this list. The first admin
-						must still be added once in Supabase SQL; after that you can use
-						this page.
+						Permanent admins come from <code>VITE_ADMIN_EMAILS</code> (local +
+						GitHub build). Add extra admins below — they are stored only in
+						Supabase.
 					</Text>
 					<Group align="flex-end" wrap="nowrap" gap="sm">
 						<TextInput
-							label="Add admin"
+							label="Add Supabase admin"
 							placeholder="email@example.com"
 							value={draft}
 							style={{ flex: 1 }}
@@ -115,9 +161,33 @@ export function AdminEmailsScreen() {
 
 			<Stack gap="xs">
 				<Text size="sm" fw={600}>
-					Current admins
+					Permanent admins
 				</Text>
-				{loading ? (
+				{permanentEmails.length === 0 ? (
+					<Text size="sm" c="dimmed">
+						None in <code>VITE_ADMIN_EMAILS</code>.
+					</Text>
+				) : (
+					<Stack gap="xs">
+						{permanentEmails.map((email) => (
+							<EmailRow
+								key={`p-${email}`}
+								email={email}
+								myEmail={myEmail}
+								subtitle="App config — change env + redeploy to edit"
+								canRemove={false}
+								removeBusy={false}
+							/>
+						))}
+					</Stack>
+				)}
+			</Stack>
+
+			<Stack gap="xs">
+				<Text size="sm" fw={600}>
+					Supabase admins
+				</Text>
+				{!dbLoaded ? (
 					<Text size="sm" c="dimmed">
 						Loading…
 					</Text>
@@ -125,39 +195,21 @@ export function AdminEmailsScreen() {
 					<Text size="sm" c="red">
 						{loadError}
 					</Text>
-				) : emails.length === 0 ? (
+				) : dbOnlyEmails.length === 0 ? (
 					<Text size="sm" c="dimmed">
-						No admins in the database yet.
+						No extra admins in the database.
 					</Text>
 				) : (
 					<Stack gap="xs">
-						{emails.map((email) => (
-							<Paper key={email} withBorder radius="md" p="sm">
-								<Group justify="space-between" wrap="nowrap">
-									<Text size="sm" fw={email === myEmail ? 600 : 400}>
-										{email}
-										{email === myEmail ? (
-											<Text span size="xs" c="dimmed" fw={500}>
-												{' '}
-												(you)
-											</Text>
-										) : null}
-									</Text>
-									<ActionIcon
-										variant="subtle"
-										color="red"
-										aria-label={`Remove ${email}`}
-										disabled={
-											removeBusyEmail !== null ||
-											(emails.length === 1 && email === myEmail)
-										}
-										loading={removeBusyEmail === email}
-										onClick={() => void onRemove(email)}
-									>
-										<TrashIcon />
-									</ActionIcon>
-								</Group>
-							</Paper>
+						{dbOnlyEmails.map((email) => (
+							<EmailRow
+								key={`d-${email}`}
+								email={email}
+								myEmail={myEmail}
+								canRemove
+								removeBusy={removeBusyEmail === email}
+								onRemove={() => void onRemove(email)}
+							/>
 						))}
 					</Stack>
 				)}

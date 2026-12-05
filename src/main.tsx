@@ -1,3 +1,4 @@
+import { AdminAccessProvider } from '@/admin/adminAccess';
 import { AuthProvider } from '@/cloud/auth/AuthProvider';
 import { AppMantineProvider } from '@providers/AppMantineProvider';
 import { ShortcutsProvider } from '@providers/ShortcutsProvider';
@@ -15,9 +16,11 @@ if (root) {
 		<StrictMode>
 			<AppMantineProvider>
 				<AuthProvider>
-					<ShortcutsProvider>
-						<App />
-					</ShortcutsProvider>
+					<AdminAccessProvider>
+						<ShortcutsProvider>
+							<App />
+						</ShortcutsProvider>
+					</AdminAccessProvider>
 				</AuthProvider>
 			</AppMantineProvider>
 		</StrictMode>,

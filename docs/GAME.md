@@ -56,7 +56,7 @@ The game is a **static** Vite build served from a CDN. Puzzle generation and in-
 | `/` | Home |
 | `/game` | Active puzzle (redirects home if nothing to resume) |
 | `/profile/<user-id>` | Player profile (shareable; your own id when signed in) |
-| `/admin` | Admin email list (only if your email is in `VITE_ADMIN_EMAILS` and signed in) |
+| `/admin` | Admin list (signed-in permanent or Supabase admin) |
 
 On GitHub Project Pages, prefix with the repo base (e.g. `https://<user>.github.io/sudoku/profile/<uuid>`). Direct visits rely on `404.html` (copy of `index.html`) and the service worker `navigateFallback`.
 
