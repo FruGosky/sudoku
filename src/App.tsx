@@ -5,6 +5,7 @@ import { InstallAppButton } from '@components/InstallAppButton';
 import { SoundToggle } from '@components/SoundToggle';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
+import { PlayerNameModal } from '@modals/PlayerNameModal';
 import { IconMoon, IconSun } from '@icons/UiIcons';
 import { APP_VERSION } from '@/constants/appVersion';
 import { useSudokuStore } from '@stores/useSudokuStore';
@@ -47,6 +48,7 @@ export default function App() {
 	const clearSelection = useSudokuStore((s) => s.clearSelection);
 	const cells = useSudokuStore((s) => s.cells);
 	const [hasBootstrapped, setHasBootstrapped] = useState(false);
+	const [editPlayerName, setEditPlayerName] = useState(false);
 
 	useEffect(() => {
 		bootstrap();
@@ -93,13 +95,17 @@ export default function App() {
 							<ThemeToggle />
 						</Group>
 					</Group>
-					<GameToolbar />
+					<GameToolbar onEditPlayerName={() => setEditPlayerName(true)} />
 					<SudokuBoard />
 					<NumberPad />
 					<KeyboardHints />
 				</Stack>
 			</Container>
 			<GameModalsLoader />
+			<PlayerNameModal
+				editOpen={editPlayerName}
+				onEditClose={() => setEditPlayerName(false)}
+			/>
 		</div>
 	);
 }

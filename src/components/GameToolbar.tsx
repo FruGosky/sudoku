@@ -1,18 +1,22 @@
 import { DifficultySelector } from '@components/DifficultySelector';
-import { PlayerLives } from '@components/PlayerLives';
+import { PlayerHud } from '@components/PlayerHud';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { Button } from '@mantine/core';
 
-export function GameToolbar() {
-  const requestNewGame = useSudokuStore((s) => s.requestNewGame);
+type Props = {
+	onEditPlayerName: () => void;
+};
 
-  return (
-    <div className="game-toolbar">
-      <DifficultySelector />
-      <PlayerLives />
-      <Button variant="default" onClick={requestNewGame} size="xs">
-        New game
-      </Button>
-    </div>
-  );
+export function GameToolbar({ onEditPlayerName }: Props) {
+	const requestNewGame = useSudokuStore((s) => s.requestNewGame);
+
+	return (
+		<div className="game-toolbar">
+			<DifficultySelector />
+			<PlayerHud onEditName={onEditPlayerName} />
+			<Button variant="default" onClick={requestNewGame} size="xs">
+				New game
+			</Button>
+		</div>
+	);
 }

@@ -1,0 +1,25 @@
+---
+description: Bump game semver after agent changes (patch by default)
+alwaysApply: true
+---
+
+# Game version (semver)
+
+**Source of truth:** `package.json` `"version"`. The UI reads it at build time via `__APP_VERSION__` in `vite.config.ts` — do not edit `src/constants/appVersion.ts` for bumps.
+
+## When to bump
+
+| Part | When |
+|------|------|
+| **Patch** (third number, e.g. `1.1.1` → `1.1.2`) | After **every** agent session that changes the repo (code, styles, config, docs in this project). Include the bump in the **same** change set as the work. |
+| **Minor** (second number, e.g. `1.1.2` → `1.2.0`) | **Only** when the user explicitly asks. Reset patch to `0`. |
+| **Major** (first number, e.g. `1.2.0` → `2.0.0`) | **Only** when the agent judges the release is a **breaking change** (saved-game format break, removed features, incompatible behavior). Reset minor and patch to `0`. If unsure, use patch and mention major in the summary. |
+
+## How
+
+1. Edit `package.json` `version`.
+2. Update the **root** package entries in `package-lock.json` (the `"version"` fields for the `sudoku` package at the top of the lockfile — not dependency versions).
+
+## Skip patch bump
+
+Only if the agent made **no** file changes, or the user said not to bump.
