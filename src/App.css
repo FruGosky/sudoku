@@ -900,6 +900,14 @@
   letter-spacing: -0.02em;
 }
 
+.leaderboard-table__scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.leaderboard-table__scroll .leaderboard-table {
+  margin-bottom: 0;
+}
+
 .leaderboard-table__player {
   min-width: 0;
 }

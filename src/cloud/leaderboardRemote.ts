@@ -3,8 +3,26 @@ import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getAccountProfile } from '@/cloud/profileStore';
 import { mapPublicProfile, type PublicProfile } from '@/cloud/profiles';
 import { getSupabase } from '@/cloud/supabaseClient';
-import type { LeaderboardEntry, UpsertPersonalBestInput } from '@leaderboard/types';
+import type {
+	LeaderboardEntry,
+	LeaderboardFilter,
+	UpsertPersonalBestInput,
+} from '@leaderboard/types';
 import type { Difficulty, GameVariant } from '@/types/game.types';
+
+const LEADERBOARD_GLOBAL_SELECT = `
+	user_id,
+	game_variant,
+	difficulty,
+	final_score,
+	base_score,
+	time_mult,
+	time_fine_bonus,
+	solved_count,
+	elapsed_ms,
+	achieved_at,
+	profiles ( display_name, updated_at, avatar_path, avatar_source, google_avatar_url )
+`;
 
 type LeaderboardRow = {
 	user_id: string;
@@ -115,35 +133,80 @@ export async function fetchMyLeaderboardEntries(): Promise<LeaderboardEntry[]> {
 	return fetchUserLeaderboardEntries(userId);
 }
 
+function applyGlobalLeaderboardOrdering<
+	T extends {
+		order: (
+			column: string,
+			options: { ascending: boolean },
+		) => T;
+	},
+>(query: T): T {
+	return query
+		.order('final_score', { ascending: false })
+		.order('elapsed_ms', { ascending: true })
+		.order('achieved_at', { ascending: false });
+}
+
+export type GlobalLeaderboardPageResult = {
+	entries: LeaderboardEntry[];
+	hasMore: boolean;
+};
+
+export async function fetchGlobalLeaderboardPage(
+	filter: LeaderboardFilter,
+	offset: number,
+	limit: number,
+): Promise<GlobalLeaderboardPageResult> {
+	const supabase = getSupabase();
+	if (!supabase) return { entries: [], hasMore: false };
+
+	let query = supabase
+		.from('leaderboard_entries')
+		.select(LEADERBOARD_GLOBAL_SELECT);
+
+	if (filter.gameVariant !== 'all') {
+		query = query.eq('game_variant', filter.gameVariant);
+	}
+	if (filter.difficulty !== 'all') {
+		query = query.eq('difficulty', filter.difficulty);
+	}
+
+	query = applyGlobalLeaderboardOrdering(query).range(
+		offset,
+		offset + limit - 1,
+	);
+
+	const { data, error } = await query;
+	if (error || !data) return { entries: [], hasMore: false };
+
+	const entries = (data as LeaderboardRow[])
+		.map(rowToEntry)
+		.filter((e): e is LeaderboardEntry => e !== null);
+
+	return {
+		entries,
+		hasMore: entries.length === limit,
+	};
+}
+
 export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
 	const supabase = getSupabase();
 	if (!supabase) return [];
 
-	const { data, error } = await supabase
-		.from('leaderboard_entries')
-		.select(
-			`
-			user_id,
-			game_variant,
-			difficulty,
-			final_score,
-			base_score,
-			time_mult,
-			time_fine_bonus,
-			solved_count,
-			elapsed_ms,
-			achieved_at,
-			profiles ( display_name, updated_at, avatar_path, avatar_source, google_avatar_url )
-		`,
-		)
-		.order('final_score', { ascending: false })
-		.order('elapsed_ms', { ascending: true });
-
-	if (error || !data) return [];
-
-	return (data as LeaderboardRow[])
-		.map(rowToEntry)
-		.filter((e): e is LeaderboardEntry => e !== null);
+	const all: LeaderboardEntry[] = [];
+	const pageSize = 200;
+	let offset = 0;
+	for (;;) {
+		const { entries, hasMore } = await fetchGlobalLeaderboardPage(
+			{ gameVariant: 'all', difficulty: 'all' },
+			offset,
+			pageSize,
+		);
+		all.push(...entries);
+		if (!hasMore) break;
+		offset += pageSize;
+	}
+	return all;
 }
 
 export type RemoteUpsertResult = {

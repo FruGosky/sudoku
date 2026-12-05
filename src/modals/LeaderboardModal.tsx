@@ -10,19 +10,18 @@ import type { Difficulty, GameVariant } from '@/types/game.types';
 import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
-import { useGlobalLeaderboard } from '@/cloud/hooks/useGlobalLeaderboard';
-import {
-	filterLeaderboardEntries,
-	sortLeaderboardEntries,
-	type LeaderboardEntry,
-	type LeaderboardFilter,
-} from '@leaderboard/index';
+import { useLeaderboardInfiniteScroll } from '@/cloud/hooks/useLeaderboardInfiniteScroll';
+import { useLeaderboardViewportRows } from '@/cloud/hooks/useLeaderboardViewportRows';
+import type { LeaderboardFilter } from '@leaderboard/index';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import {
 	Anchor,
 	Avatar,
+	Box,
+	Center,
 	Group,
+	Loader,
 	Modal,
 	NativeSelect,
 	SegmentedControl,
@@ -48,6 +47,8 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 	...DIFFICULTY_OPTIONS,
 ];
 
+const SCROLL_LOAD_THRESHOLD_PX = 64;
+
 export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const playerName = usePlayerName();
 	const { user } = useAuth();
@@ -55,26 +56,43 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const selfAvatarUrl = user
 		? resolveProfileAvatarUrl({ user, profile: accountProfile ?? null })
 		: null;
-	const { entries: sourceEntries, isGlobal, isSignedIn } =
-		useGlobalLeaderboard(opened);
 	const [modeFilter, setModeFilter] = useState<GameVariant | 'all'>('all');
 	const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
+	const filter: LeaderboardFilter = useMemo(
+		() => ({ gameVariant: modeFilter, difficulty: diffFilter }),
+		[modeFilter, diffFilter],
+	);
+	const { tableMaxHeightPx } = useLeaderboardViewportRows();
+	const {
+		entries: sourceEntries,
+		loading,
+		loadingMore,
+		hasMore,
+		loadMore,
+		isGlobal,
+		isSignedIn,
+	} = useLeaderboardInfiniteScroll(opened, filter);
 
 	const rows = useMemo(() => {
 		if (!opened) return [];
-		const filter: LeaderboardFilter = {
-			gameVariant: modeFilter,
-			difficulty: diffFilter,
-		};
-		const sorted = sortLeaderboardEntries(
-			filterLeaderboardEntries(sourceEntries, filter),
-		);
 		let rank = 0;
-		return sorted.map((entry) => ({
+		return sourceEntries.map((entry) => ({
 			entry,
 			displayRank: entry.excludedFromRank ? null : ++rank,
 		}));
-	}, [opened, modeFilter, diffFilter, sourceEntries]);
+	}, [opened, sourceEntries]);
+
+	const tryLoadMoreFromScroll = (scrollTop: number, clientHeight: number, scrollHeight: number) => {
+		if (
+			!hasMore ||
+			loading ||
+			loadingMore ||
+			scrollHeight - scrollTop - clientHeight > SCROLL_LOAD_THRESHOLD_PX
+		) {
+			return;
+		}
+		loadMore();
+	};
 
 	return (
 		<Modal
@@ -135,12 +153,31 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 					}}
 				/>
 
-				{rows.length === 0 ? (
+				{loading && rows.length === 0 ? (
+					<Center py="lg">
+						<Loader size="sm" />
+					</Center>
+				) : rows.length === 0 ? (
 					<Text size="sm" c="dimmed" ta="center" py="md">
 						No scores yet for this filter. Win a puzzle to appear here.
 					</Text>
 				) : (
-					<Table.ScrollContainer minWidth={320} maxHeight={280}>
+					<Box
+						className="leaderboard-table__scroll"
+						style={{
+							maxHeight: tableMaxHeightPx,
+							overflow: 'auto',
+							minWidth: 320,
+						}}
+						onScroll={(event) => {
+							const el = event.currentTarget;
+							tryLoadMoreFromScroll(
+								el.scrollTop,
+								el.clientHeight,
+								el.scrollHeight,
+							);
+						}}
+					>
 						<Table
 							striped
 							highlightOnHover
@@ -250,7 +287,12 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 								})}
 							</Table.Tbody>
 						</Table>
-					</Table.ScrollContainer>
+						{loadingMore ? (
+							<Center py="xs" className="leaderboard-table__load-more">
+								<Loader size="sm" />
+							</Center>
+						) : null}
+					</Box>
 				)}
 			</Stack>
 		</Modal>
