@@ -39,4 +39,11 @@ describe('ShortcutsProvider', () => {
 		expect(useSudokuStore.getState().armedDigit).toBe(4);
 	});
 
+	it('clears armed digit on Escape', () => {
+		render(<ShortcutsProvider>{null}</ShortcutsProvider>);
+		pressKey({ key: '4' });
+		expect(useSudokuStore.getState().armedDigit).toBe(4);
+		pressKey({ key: 'Escape' });
+		expect(useSudokuStore.getState().armedDigit).toBeNull();
+	});
 });

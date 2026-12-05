@@ -208,7 +208,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	setSelectedCell: (coord) => set({ selectedCell: coord }),
 
-	clearSelection: () => set({ selectedCell: null }),
+	clearSelection: () => set({ selectedCell: null, armedDigit: null }),
 
 	toggleArmedDigit: (digit) => {
 		if (isDigitComplete(get().cells, digit)) return;
