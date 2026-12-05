@@ -16,7 +16,12 @@ export type GameModal =
 	| 'gameWon'
 	| 'gameOver'
 	| 'newGame'
-	| 'leaveHome';
+	| 'leaveHome'
+	| 'leaveForProfile';
+
+export type ProfileViewTarget =
+	| { kind: 'self' }
+	| { kind: 'user'; userId: string };
 
 export type AppScreen = 'home' | 'game';
 

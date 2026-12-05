@@ -18,6 +18,7 @@ import {
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import {
+	Anchor,
 	Modal,
 	NativeSelect,
 	SegmentedControl,
@@ -30,6 +31,7 @@ import { useMemo, useState } from 'react';
 type Props = {
 	opened: boolean;
 	onClose: () => void;
+	onOpenProfile?: (userId: string) => void;
 };
 
 const MODE_FILTER_OPTIONS: { value: GameVariant | 'all'; label: string }[] = [
@@ -42,7 +44,7 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 	...DIFFICULTY_OPTIONS,
 ];
 
-export function LeaderboardModal({ opened, onClose }: Props) {
+export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const playerName = usePlayerName();
 	const { user } = useAuth();
 	const { entries: sourceEntries, isGlobal } = useGlobalLeaderboard(opened);
@@ -162,7 +164,22 @@ export function LeaderboardModal({ opened, onClose }: Props) {
 										>
 											<Table.Td>{index + 1}</Table.Td>
 											<Table.Td fw={isYou ? 700 : 500}>
-												{entry.playerName}
+												{entry.userId && onOpenProfile ? (
+													<Anchor
+														component="button"
+														type="button"
+														size="sm"
+														fw="inherit"
+														className="leaderboard-table__player-link"
+														onClick={() => {
+															onOpenProfile(entry.userId!);
+														}}
+													>
+														{entry.playerName}
+													</Anchor>
+												) : (
+													entry.playerName
+												)}
 												{isYou ? (
 													<Text span size="xs" c="dimmed">
 														{' '}

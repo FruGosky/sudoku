@@ -1,14 +1,10 @@
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
-import { patchAccountProfile } from '@/cloud/profileStore';
-import { cloudSync } from '@/cloud/sync/cloudSync';
-import { saveAccountUsername } from '@/cloud/profiles';
 import {
-	normalizePlayerName,
-	PLAYER_NAME_MAX_LENGTH,
-	setPlayerName,
-	usePlayerName,
-} from '@/player/playerName';
+	isDisplayNameUnchanged,
+	saveDisplayName,
+} from '@/player/saveDisplayName';
+import { PLAYER_NAME_MAX_LENGTH, usePlayerName } from '@/player/playerName';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { Button, Modal, Stack, Text, TextInput, Title } from '@mantine/core';
 import { useEffect, useState } from 'react';
@@ -47,23 +43,21 @@ export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 	}
 
 	async function handleSave(): Promise<void> {
-		const normalized = normalizePlayerName(draft);
-		if (!normalized) {
-			setError(
-				`Enter 1–${PLAYER_NAME_MAX_LENGTH} characters (letters, numbers, spaces).`,
-			);
+		const baseline = profile?.username_chosen
+			? profile.display_name
+			: storedName;
+		if (
+			editOpen &&
+			baseline &&
+			isDisplayNameUnchanged(draft, baseline)
+		) {
+			onEditClose();
 			return;
 		}
-		if (user) {
-			const saved = await saveAccountUsername(draft);
-			if (!saved) {
-				setError('Could not save username. Try again.');
-				return;
-			}
-			patchAccountProfile(saved);
-			void cloudSync.refreshGlobalLeaderboard();
-		} else {
-			setPlayerName(draft);
+		const result = await saveDisplayName(draft, { signedIn: user !== null });
+		if (!result.ok) {
+			setError(result.error);
+			return;
 		}
 		onEditClose();
 	}

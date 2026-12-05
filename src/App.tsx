@@ -8,6 +8,7 @@ import { UserAccountMenu } from '@components/UserAccountMenu';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { LeaderboardModal } from '@modals/LeaderboardModal';
+import { ProfileScreen } from '@components/ProfileScreen';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
 import { IconChevronLeft } from '@icons/UiIcons';
@@ -34,9 +35,19 @@ export default function App() {
 	const cells = useSudokuStore((s) => s.cells);
 	const isGenerating = useSudokuStore((s) => s.isGenerating);
 	const requestLeaveHome = useSudokuStore((s) => s.requestLeaveHome);
+	const profileTarget = useSudokuStore((s) => s.profileTarget);
+	const requestOpenProfile = useSudokuStore((s) => s.requestOpenProfile);
+	const openProfileFromLeaderboard = useSudokuStore(
+		(s) => s.openProfileFromLeaderboard,
+	);
+	const closeProfile = useSudokuStore((s) => s.closeProfile);
 	const [editPlayerName, setEditPlayerName] = useState(false);
 	const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
+
+	useEffect(() => {
+		if (profileTarget) setLeaderboardOpen(false);
+	}, [profileTarget]);
 
 	useEffect(() => {
 		bootstrap();
@@ -50,12 +61,19 @@ export default function App() {
 		);
 	}
 
-	const onHome = screen === 'home';
+	const showProfile = profileTarget !== null;
+	const onHome = screen === 'home' && !showProfile;
 	const gameReady = cells.length > 0 || isGenerating;
 
 	return (
 		<div
-			className={`app-shell${onHome ? ' app-shell--home' : ' app-shell--game'}`}
+			className={`app-shell${
+				showProfile
+					? ' app-shell--profile'
+					: onHome
+						? ' app-shell--home'
+						: ' app-shell--game'
+			}`}
 			onPointerDown={
 				onHome
 					? undefined
@@ -72,34 +90,53 @@ export default function App() {
 		>
 			<Container
 				size="sm"
-				className={`app-container${onHome ? ' app-container--home' : ' app-container--game'}`}
+				className={`app-container${
+					showProfile
+						? ' app-container--profile'
+						: onHome
+							? ' app-container--home'
+							: ' app-container--game'
+				}`}
 				py="md"
 			>
 				<Stack
 					gap={onHome ? 0 : 'xs'}
 					className={
-						onHome
-							? 'app-layout app-layout--home'
-							: 'app-layout app-layout--game'
+						showProfile
+							? 'app-layout app-layout--profile'
+							: onHome
+								? 'app-layout app-layout--home'
+								: 'app-layout app-layout--game'
 					}
 				>
 					<header className="app-chrome">
 					<Group justify="space-between" align="center" wrap="nowrap">
 						<Group gap="xs" align="center" wrap="nowrap">
-							{!onHome ? (
-								<Tooltip label="Home" withArrow>
+							{showProfile || !onHome ? (
+								<Tooltip
+									label={showProfile ? 'Back' : 'Home'}
+									withArrow
+								>
 									<ActionIcon
 										variant="subtle"
 										size="lg"
-										onClick={requestLeaveHome}
-										aria-label="Back to home"
+										onClick={
+											showProfile ? closeProfile : requestLeaveHome
+										}
+										aria-label={
+											showProfile ? 'Back to home' : 'Back to home'
+										}
 										className="app-back-btn"
 									>
 										<IconChevronLeft />
 									</ActionIcon>
 								</Tooltip>
 							) : null}
-							{onHome ? (
+							{showProfile ? (
+								<Title order={2} className="app-brand__profile-title">
+									Profile
+								</Title>
+							) : onHome ? (
 								<Group gap={3} align="baseline" className="app-brand">
 									<Title order={2}>Sudoku</Title>
 									<Text
@@ -136,15 +173,21 @@ export default function App() {
 							/>
 							<SoundToggle />
 							<UserAccountMenu
-								onEditUsername={() => setEditPlayerName(true)}
 								onOpenMatchHistory={() => setMatchHistoryOpen(true)}
+								onOpenProfile={() =>
+									requestOpenProfile({ kind: 'self' })
+								}
 							/>
 						</Group>
 					</Group>
-					{onHome ? <div className="app-chrome__divider" aria-hidden /> : null}
+					{onHome || showProfile ? (
+						<div className="app-chrome__divider" aria-hidden />
+					) : null}
 					</header>
 
-					{onHome ? (
+					{showProfile && profileTarget ? (
+						<ProfileScreen target={profileTarget} />
+					) : onHome ? (
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}
 							onOpenMatchHistory={() => setMatchHistoryOpen(true)}
@@ -184,6 +227,9 @@ export default function App() {
 			<LeaderboardModal
 				opened={leaderboardOpen}
 				onClose={() => setLeaderboardOpen(false)}
+				onOpenProfile={(userId) => {
+					openProfileFromLeaderboard(userId);
+				}}
 			/>
 			<MatchHistoryModal
 				opened={matchHistoryOpen}

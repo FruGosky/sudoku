@@ -1,4 +1,4 @@
-import { getUserAvatarUrl } from '@/cloud/auth/avatarUrl';
+import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { signInWithGoogle, signOut } from '@/cloud/auth/session';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
@@ -15,8 +15,8 @@ import {
 import { useState } from 'react';
 
 type Props = {
-	onEditUsername: () => void;
 	onOpenMatchHistory: () => void;
+	onOpenProfile: () => void;
 };
 
 function GuestAvatarGlyph() {
@@ -34,8 +34,8 @@ function GuestAvatarGlyph() {
 }
 
 export function UserAccountMenu({
-	onEditUsername,
 	onOpenMatchHistory,
+	onOpenProfile,
 }: Props) {
 	const { configured, user } = useAuth();
 	const { profile } = useAccountProfile();
@@ -45,7 +45,9 @@ export function UserAccountMenu({
 	const [signInError, setSignInError] = useState<string | null>(null);
 
 	const localName = usePlayerName();
-	const avatarUrl = user ? getUserAvatarUrl(user) : null;
+	const avatarUrl = user
+		? resolveProfileAvatarUrl({ user, profile: profile ?? null })
+		: null;
 
 	const title =
 		user && profile?.username_chosen
@@ -109,9 +111,7 @@ export function UserAccountMenu({
 				</Box>
 				<div className="account-menu__header-divider" aria-hidden />
 
-				<Menu.Item onClick={onEditUsername}>
-					{user ? 'Change username' : localName ? 'Change player name' : 'Set player name'}
-				</Menu.Item>
+				<Menu.Item onClick={onOpenProfile}>Profile</Menu.Item>
 
 				<Menu.Item onClick={onOpenMatchHistory}>Match history</Menu.Item>
 

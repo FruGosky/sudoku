@@ -8,6 +8,8 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
 2. **SQL Editor** → run migrations in order:
    - [`20251205120000_initial_backend.sql`](../supabase/migrations/20251205120000_initial_backend.sql)
    - [`20251205130000_profile_username_chosen.sql`](../supabase/migrations/20251205130000_profile_username_chosen.sql) (custom username; run even if you already applied the first file)
+   - [`20251205200000_profile_avatar_storage.sql`](../supabase/migrations/20251205200000_profile_avatar_storage.sql) (custom profile photos → Storage bucket `avatars`)
+   - [`20251205210000_profile_avatar_source.sql`](../supabase/migrations/20251205210000_profile_avatar_source.sql) (`avatar_source`: Google / custom / initials)
 
 ## 2. Google OAuth
 
@@ -74,7 +76,8 @@ To remove **all** accounts too, uncomment `delete from auth.users;` at the botto
 
 ## Schema overview
 
-- `profiles` — display name (1:1 with `auth.users`)
+- `profiles` — display name + optional `avatar_path` (1:1 with `auth.users`)
+- Storage `avatars` — public read; signed-in users upload `{user_id}/avatar.jpg` only
 - `leaderboard_entries` — one personal best per user × mode × difficulty
 - `match_history` — per-user log; `client_id` dedupes device uploads
 - RPC `upsert_leaderboard_entry` — same tie-break as the client

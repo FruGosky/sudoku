@@ -904,6 +904,119 @@
   background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6)) !important;
 }
 
+.leaderboard-table__player-link {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: light-dark(
+    var(--mantine-color-gray-5),
+    var(--mantine-color-dark-2)
+  );
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.leaderboard-table__player-link:hover {
+  color: var(--mantine-color-blue-filled);
+}
+
+.app-shell--profile {
+  min-height: 100dvh;
+}
+
+.app-layout--profile {
+  flex: 1;
+  min-height: 0;
+}
+
+.app-container--profile {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.profile-screen {
+  flex: 1;
+  padding-bottom: 1.5rem;
+}
+
+.profile-screen__hero {
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.profile-avatar-upload__input {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.profile-avatar-upload__frame {
+  flex-shrink: 0;
+}
+
+.profile-avatar-upload__avatar-btn {
+  display: block;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.profile-avatar-upload__avatar-btn:disabled {
+  cursor: default;
+}
+
+.profile-avatar-upload__edit {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid light-dark(white, var(--mantine-color-dark-6));
+  background: var(--mantine-color-body);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  cursor: pointer;
+}
+
+.profile-avatar-upload__edit:hover:not(:disabled) {
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+.profile-avatar-upload__edit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.profile-avatar-upload__revert {
+  display: block;
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.profile-screen__name-row {
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-screen__name-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-screen__name-edit {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.app-brand__profile-title {
+  font-size: var(--mantine-h2-font-size);
+  line-height: var(--mantine-h2-line-height);
+}
+
 .win-score__total-row {
   flex-wrap: wrap;
   max-width: 100%;

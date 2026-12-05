@@ -1,0 +1,174 @@
+import { ProfileAvatarUpload } from '@components/ProfileAvatarUpload';
+import { ProfileDisplayName } from '@components/ProfileDisplayName';
+import { MatchHistoryTable } from '@components/MatchHistoryTable';
+import { formatGameModeLine } from '@/constants/gameLabels';
+import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
+import type { ProfileViewTarget } from '@/types/game.types';
+import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
+import { useAuth } from '@/cloud/auth/useAuth';
+import { usePlayerName } from '@/player/playerName';
+import { matchHistory } from '@matchHistory/index';
+import { formatElapsed } from '@utils/formatElapsed';
+import { formatScorePoints } from '@utils/formatScore';
+import {
+	Avatar,
+	Group,
+	Paper,
+	Stack,
+	Table,
+	Text,
+} from '@mantine/core';
+type Props = {
+	target: ProfileViewTarget;
+};
+
+function formatRank(rank: number | null): string {
+	if (rank === null) return '—';
+	return `#${rank.toLocaleString()}`;
+}
+
+export function ProfileScreen({ target }: Props) {
+	const profile = usePlayerProfile(true, target);
+	const { user } = useAuth();
+	const { profile: accountProfile } = useAccountProfile();
+	const localName = usePlayerName();
+
+	const savedName =
+		user && accountProfile?.username_chosen
+			? accountProfile.display_name
+			: localName;
+
+	const matchRows = profile.isSelf ? matchHistory.list() : [];
+
+	return (
+		<div className="profile-screen">
+			<Stack gap="lg">
+				<Paper withBorder radius="lg" p="md" className="profile-screen__hero">
+					<Group wrap="nowrap" gap="md" align="flex-start">
+						{profile.isSelf ? (
+							<ProfileAvatarUpload displayName={profile.displayName} />
+						) : (
+							<Avatar
+								src={profile.avatarUrl ?? undefined}
+								imageProps={
+									profile.avatarUrl
+										? { referrerPolicy: 'no-referrer' }
+										: undefined
+								}
+								size={72}
+								radius="xl"
+								color="gray"
+							>
+								{profile.displayName.charAt(0).toUpperCase()}
+							</Avatar>
+						)}
+						<Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
+							{profile.isSelf ? (
+								<ProfileDisplayName
+									displayName={profile.displayName}
+									savedName={savedName}
+								/>
+							) : (
+								<Text fw={700} size="xl" lineClamp={2}>
+									{profile.displayName}
+								</Text>
+							)}
+							{!profile.isGlobalRanks && profile.isSelf ? (
+								<Text size="sm" c="dimmed">
+									Device scores only — sign in for global ranks.
+								</Text>
+							) : null}
+							{profile.loading ? (
+								<Text size="sm" c="dimmed">
+									Loading…
+								</Text>
+							) : (
+								<Group gap="lg" mt={4} wrap="wrap">
+									<div>
+										<Text size="xs" tt="uppercase" fw={600} c="dimmed">
+											Global best
+										</Text>
+										<Text fw={800} ff="monospace" size="lg">
+											{profile.globalBest
+												? formatScorePoints(profile.globalBest.finalScore)
+												: '—'}
+										</Text>
+									</div>
+									<div>
+										<Text size="xs" tt="uppercase" fw={600} c="dimmed">
+											Global rank
+										</Text>
+										<Text fw={700} size="lg">
+											{profile.globalBest
+												? formatRank(profile.globalRank)
+												: '—'}
+										</Text>
+									</div>
+								</Group>
+							)}
+						</Stack>
+					</Group>
+				</Paper>
+
+				<Stack gap="xs">
+					<Text size="sm" fw={600}>
+						Best by mode
+					</Text>
+					<Table.ScrollContainer minWidth={320}>
+						<Table
+							striped
+							withTableBorder
+							highlightOnHover
+							className="profile-screen__table"
+						>
+							<Table.Thead>
+								<Table.Tr>
+									<Table.Th>Mode</Table.Th>
+									<Table.Th ta="right">Score</Table.Th>
+									<Table.Th ta="right">Rank</Table.Th>
+									<Table.Th ta="right">Time</Table.Th>
+								</Table.Tr>
+							</Table.Thead>
+							<Table.Tbody>
+								{profile.boardRows.map((row) => (
+									<Table.Tr
+										key={`${row.gameVariant}-${row.difficulty}`}
+									>
+										<Table.Td>
+											<Text size="sm">
+												{formatGameModeLine(
+													row.gameVariant,
+													row.difficulty,
+												)}
+											</Text>
+										</Table.Td>
+										<Table.Td ta="right" ff="monospace">
+											{row.entry
+												? formatScorePoints(row.entry.finalScore)
+												: '—'}
+										</Table.Td>
+										<Table.Td ta="right">{formatRank(row.rank)}</Table.Td>
+										<Table.Td ta="right" ff="monospace">
+											{row.entry
+												? formatElapsed(row.entry.elapsedMs)
+												: '—'}
+										</Table.Td>
+									</Table.Tr>
+								))}
+							</Table.Tbody>
+						</Table>
+					</Table.ScrollContainer>
+				</Stack>
+
+				{profile.isSelf ? (
+					<Stack gap="xs">
+						<Text size="sm" fw={600}>
+							Match history
+						</Text>
+						<MatchHistoryTable entries={matchRows} maxHeight={280} />
+					</Stack>
+				) : null}
+			</Stack>
+		</div>
+	);
+}

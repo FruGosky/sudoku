@@ -85,6 +85,8 @@ export function seedPlayingClassic(
 		isGenerating: false,
 		timerElapsedMs: 0,
 		timerPlayingSince: null,
+		profileTarget: null,
+		leaveForProfileTarget: null,
 	});
 }
 

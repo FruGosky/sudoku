@@ -164,4 +164,59 @@ describe('useSudokuStore', () => {
 		useSudokuStore.getState().toggleArmedDigit(4);
 		expect(useSudokuStore.getState().armedDigit).toBeNull();
 	});
+
+	it('prompts before opening profile from an active game', () => {
+		seedPlayingClassic();
+		useSudokuStore.getState().requestOpenProfile({ kind: 'self' });
+		expect(useSudokuStore.getState().openedModal).toBe('leaveForProfile');
+		expect(useSudokuStore.getState().profileTarget).toBeNull();
+	});
+
+	it('opens profile without prompt when not in a game', () => {
+		useSudokuStore.setState({ screen: 'home', cells: [] });
+		useSudokuStore.getState().requestOpenProfile({ kind: 'self' });
+		expect(useSudokuStore.getState().openedModal).toBeNull();
+		expect(useSudokuStore.getState().profileTarget).toEqual({ kind: 'self' });
+	});
+
+	it('abandons game and opens profile when confirmed', () => {
+		seedPlayingClassic();
+		const target = { kind: 'user' as const, userId: 'abc' };
+		useSudokuStore.getState().requestOpenProfile(target);
+		useSudokuStore.getState().confirmLeaveForProfile();
+		const state = useSudokuStore.getState();
+		expect(state.screen).toBe('home');
+		expect(state.cells).toHaveLength(0);
+		expect(state.openedModal).toBeNull();
+		expect(state.profileTarget).toEqual(target);
+	});
+
+	it('opens another user profile from leaderboard without confirm', () => {
+		seedPlayingClassic();
+		useSudokuStore.getState().openProfileFromLeaderboard('abc');
+		const state = useSudokuStore.getState();
+		expect(state.openedModal).toBeNull();
+		expect(state.screen).toBe('home');
+		expect(state.profileTarget).toEqual({ kind: 'user', userId: 'abc' });
+	});
+
+	it('closing another user profile returns to home', () => {
+		seedPlayingClassic();
+		useSudokuStore.setState({
+			profileTarget: { kind: 'user', userId: 'x' },
+		});
+		useSudokuStore.getState().closeProfile();
+		expect(useSudokuStore.getState().screen).toBe('home');
+		expect(useSudokuStore.getState().profileTarget).toBeNull();
+	});
+
+	it('cancelling leave-for-profile keeps the game', () => {
+		seedPlayingClassic();
+		const cellsBefore = useSudokuStore.getState().cells;
+		useSudokuStore.getState().requestOpenProfile({ kind: 'self' });
+		useSudokuStore.getState().cancelLeaveForProfile();
+		expect(useSudokuStore.getState().openedModal).toBeNull();
+		expect(useSudokuStore.getState().cells).toBe(cellsBefore);
+		expect(useSudokuStore.getState().profileTarget).toBeNull();
+	});
 });

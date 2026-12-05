@@ -1,12 +1,89 @@
+import { normalizeAvatarSource } from '@/cloud/avatar/profileAvatarSource';
 import { getSupabase } from '@/cloud/supabaseClient';
 import { normalizePlayerName } from '@/player/playerName';
+
+export type AvatarSource = 'google' | 'custom' | 'initials';
 
 export type ProfileRow = {
 	id: string;
 	display_name: string;
 	username_chosen: boolean;
 	updated_at: string;
+	avatar_path: string | null;
+	avatar_source: AvatarSource;
+	google_avatar_url: string | null;
 };
+
+const PROFILE_COLUMNS =
+	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url';
+
+const PUBLIC_PROFILE_COLUMNS =
+	'id, display_name, updated_at, avatar_path, avatar_source, google_avatar_url';
+
+function mapPublicProfile(data: Record<string, unknown>): PublicProfile {
+	const avatar_path =
+		typeof data.avatar_path === 'string' ? data.avatar_path : null;
+	return {
+		id: String(data.id),
+		display_name: String(data.display_name),
+		updated_at: String(data.updated_at),
+		avatar_path,
+		avatar_source: normalizeAvatarSource(
+			typeof data.avatar_source === 'string' ? data.avatar_source : null,
+			avatar_path,
+		),
+		google_avatar_url:
+			typeof data.google_avatar_url === 'string'
+				? data.google_avatar_url
+				: null,
+	};
+}
+
+export type PublicProfile = Pick<
+	ProfileRow,
+	| 'id'
+	| 'display_name'
+	| 'avatar_path'
+	| 'avatar_source'
+	| 'google_avatar_url'
+	| 'updated_at'
+>;
+
+export function mapProfileRow(data: Record<string, unknown>): ProfileRow {
+	const avatar_path =
+		typeof data.avatar_path === 'string' ? data.avatar_path : null;
+	return {
+		id: String(data.id),
+		display_name: String(data.display_name),
+		username_chosen: Boolean(data.username_chosen),
+		updated_at: String(data.updated_at),
+		avatar_path,
+		avatar_source: normalizeAvatarSource(
+			typeof data.avatar_source === 'string' ? data.avatar_source : null,
+			avatar_path,
+		),
+		google_avatar_url:
+			typeof data.google_avatar_url === 'string'
+				? data.google_avatar_url
+				: null,
+	};
+}
+
+export async function fetchPublicProfile(
+	userId: string,
+): Promise<PublicProfile | null> {
+	const supabase = getSupabase();
+	if (!supabase) return null;
+
+	const { data, error } = await supabase
+		.from('profiles')
+		.select(PUBLIC_PROFILE_COLUMNS)
+		.eq('id', userId)
+		.maybeSingle();
+
+	if (error || !data) return null;
+	return mapPublicProfile(data as Record<string, unknown>);
+}
 
 export async function fetchMyProfile(): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
@@ -18,16 +95,12 @@ export async function fetchMyProfile(): Promise<ProfileRow | null> {
 
 	const { data, error } = await supabase
 		.from('profiles')
-		.select('id, display_name, username_chosen, updated_at')
+		.select(PROFILE_COLUMNS)
 		.eq('id', user.id)
 		.maybeSingle();
 
 	if (error || !data) return null;
-	const row = data as ProfileRow;
-	return {
-		...row,
-		username_chosen: Boolean(row.username_chosen),
-	};
+	return mapProfileRow(data as Record<string, unknown>);
 }
 
 export async function updateMyDisplayName(raw: string): Promise<boolean> {
@@ -48,7 +121,7 @@ export async function updateMyDisplayName(raw: string): Promise<boolean> {
 			updated_at: new Date().toISOString(),
 		})
 		.eq('id', user.id)
-		.select('id, display_name, username_chosen, updated_at')
+		.select(PROFILE_COLUMNS)
 		.maybeSingle();
 
 	if (error || !data) return false;

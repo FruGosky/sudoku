@@ -61,18 +61,16 @@ function mapMyRow(
 
 type MyLeaderboardRow = Omit<LeaderboardRow, 'profiles'>;
 
-export async function fetchMyLeaderboardEntries(): Promise<LeaderboardEntry[]> {
+export async function fetchUserLeaderboardEntries(
+	userId: string,
+): Promise<LeaderboardEntry[]> {
 	const supabase = getSupabase();
 	if (!supabase) return [];
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return [];
 
 	const { data: profile } = await supabase
 		.from('profiles')
 		.select('display_name')
-		.eq('id', user.id)
+		.eq('id', userId)
 		.maybeSingle();
 
 	const playerName =
@@ -85,12 +83,22 @@ export async function fetchMyLeaderboardEntries(): Promise<LeaderboardEntry[]> {
 		.select(
 			'user_id, game_variant, difficulty, final_score, base_score, time_mult, time_fine_bonus, solved_count, elapsed_ms, achieved_at',
 		)
-		.eq('user_id', user.id);
+		.eq('user_id', userId);
 
 	if (error || !data) return [];
 	return (data as MyLeaderboardRow[]).map((row) =>
 		mapMyRow(row, playerName),
 	);
+}
+
+export async function fetchMyLeaderboardEntries(): Promise<LeaderboardEntry[]> {
+	const supabase = getSupabase();
+	if (!supabase) return [];
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) return [];
+	return fetchUserLeaderboardEntries(user.id);
 }
 
 export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {

@@ -35,6 +35,7 @@ import type {
 	GameModal,
 	GameStatus,
 	GameVariant,
+	ProfileViewTarget,
 } from '@/types/game.types';
 
 function emptyCageMap(): number[][] {
@@ -85,6 +86,8 @@ type SudokuState = {
 	lastWinScore: WinScoreSnapshot | null;
 	/** Win on this run is not submitted to the leaderboard (admin testing). */
 	leaderboardExcluded: boolean;
+	profileTarget: ProfileViewTarget | null;
+	leaveForProfileTarget: ProfileViewTarget | null;
 
 	bootstrap: () => void;
 	continueSavedGame: () => void;
@@ -94,6 +97,12 @@ type SudokuState = {
 	confirmNewGame: (difficulty: Difficulty, variant: GameVariant) => void;
 	requestLeaveHome: () => void;
 	confirmLeaveHome: () => void;
+	requestOpenProfile: (target: ProfileViewTarget) => void;
+	/** Leaderboard name tap — no leave confirm; abandons in-progress game. */
+	openProfileFromLeaderboard: (userId: string) => void;
+	confirmLeaveForProfile: () => void;
+	cancelLeaveForProfile: () => void;
+	closeProfile: () => void;
 	setDifficulty: (difficulty: Difficulty) => void;
 	setGameVariant: (variant: GameVariant) => void;
 	setSelectedCell: (coord: Coord | null) => void;
@@ -116,6 +125,12 @@ type SudokuState = {
 	adminAutoFillNotes: () => void;
 	adminClearAllNotes: () => void;
 };
+
+function hasActiveGameBoard(
+	state: Pick<SudokuState, 'screen' | 'cells'>,
+): boolean {
+	return state.screen === 'game' && state.cells.length > 0;
+}
 
 function homeIdleState(): Partial<SudokuState> {
 	return {
@@ -203,6 +218,8 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	isGenerating: false,
 	lastWinScore: null,
 	leaderboardExcluded: false,
+	profileTarget: null,
+	leaveForProfileTarget: null,
 
 	bootstrap: () => {
 		const saved = gamePersistence.load();
@@ -288,8 +305,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	requestLeaveHome: () => {
-		const { screen, cells } = get();
-		if (screen !== 'game' || cells.length === 0) {
+		if (!hasActiveGameBoard(get())) {
 			get().confirmLeaveHome();
 			return;
 		}
@@ -298,7 +314,57 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	confirmLeaveHome: () => {
 		gamePersistence.clear();
-		set(homeIdleState());
+		set({ ...homeIdleState(), profileTarget: null });
+	},
+
+	requestOpenProfile: (target) => {
+		if (hasActiveGameBoard(get())) {
+			set({
+				openedModal: 'leaveForProfile',
+				leaveForProfileTarget: target,
+			});
+			return;
+		}
+		set({ profileTarget: target });
+	},
+
+	openProfileFromLeaderboard: (userId) => {
+		const target: ProfileViewTarget = { kind: 'user', userId };
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+			set({ ...homeIdleState(), profileTarget: target });
+			return;
+		}
+		set({ profileTarget: target });
+	},
+
+	confirmLeaveForProfile: () => {
+		const target = get().leaveForProfileTarget;
+		if (!target) {
+			set({ openedModal: null, leaveForProfileTarget: null });
+			return;
+		}
+		gamePersistence.clear();
+		set({
+			...homeIdleState(),
+			openedModal: null,
+			leaveForProfileTarget: null,
+			profileTarget: target,
+		});
+	},
+
+	cancelLeaveForProfile: () => {
+		set({ openedModal: null, leaveForProfileTarget: null });
+	},
+
+	closeProfile: () => {
+		const target = get().profileTarget;
+		if (target?.kind === 'user') {
+			gamePersistence.clear();
+			set({ ...homeIdleState(), profileTarget: null });
+			return;
+		}
+		set({ profileTarget: null });
 	},
 
 	setDifficulty: (difficulty) => set({ difficulty }),
