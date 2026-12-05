@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -5,6 +6,12 @@ import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
+
+const appVersion = (
+	JSON.parse(
+		readFileSync(path.join(rootDir, 'package.json'), 'utf-8'),
+	) as { version: string }
+).version;
 
 /** Set to `/your-repo-name/` for GitHub Project Pages; `/` for root site or Railway. */
 const base = process.env.VITE_BASE_PATH ?? '/';
@@ -38,6 +45,9 @@ function pwaNavigateFallbackAllowlist(basePath: string): RegExp[] {
 
 export default defineConfig({
 	base,
+	define: {
+		__APP_VERSION__: JSON.stringify(appVersion),
+	},
 	plugins: [
 		react(),
 		previewBaseRedirectPlugin(),

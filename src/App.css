@@ -1,3 +1,16 @@
+.app-brand {
+  flex-wrap: nowrap;
+}
+
+.app-brand__version {
+  font-size: 0.625rem;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  transform: translateY(0.15em);
+}
+
 .app-shell {
   min-height: 100dvh;
   overflow-x: clip;

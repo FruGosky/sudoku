@@ -2,6 +2,10 @@
 
 Cross-platform sudoku (browser + **installable PWA**) built with React, Vite, TypeScript, and Mantine. Play in the browser or **Install** from the header (Android/desktop Chrome); on iPhone use **Share → Add to Home Screen**.
 
+### Version (for agents)
+
+Semver in **`package.json`** (shown in UI as `v…`). After **any** code/docs change: bump **patch** (`1.1.0` → `1.1.1`). Bump **minor** to `1.2.0` only when the user asks (reset patch to `0`). **Major** (`2.0.0`) only for breaking changes — ask first (reset minor/patch to `0`).
+
 **Full reference:** [docs/GAME.md](docs/GAME.md) (rules, controls, architecture, publishing).
 
 ## Play locally

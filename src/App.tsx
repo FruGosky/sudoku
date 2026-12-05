@@ -6,12 +6,14 @@ import { SoundToggle } from '@components/SoundToggle';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { IconMoon, IconSun } from '@icons/UiIcons';
+import { APP_VERSION } from '@/constants/appVersion';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import {
 	ActionIcon,
 	Container,
 	Group,
 	Stack,
+	Text,
 	Title,
 	Tooltip,
 	useMantineColorScheme,
@@ -75,7 +77,16 @@ export default function App() {
 			<Container size="sm" className="app-container" py="md">
 				<Stack gap="md">
 					<Group justify="space-between" align="center">
-						<Title order={2}>Sudoku</Title>
+						<Group gap={3} align="baseline" className="app-brand">
+							<Title order={2}>Sudoku</Title>
+							<Text
+								component="span"
+								c="dimmed"
+								className="app-brand__version"
+							>
+								v{APP_VERSION}
+							</Text>
+						</Group>
 						<Group gap="xs">
 							<InstallAppButton />
 							<SoundToggle />
