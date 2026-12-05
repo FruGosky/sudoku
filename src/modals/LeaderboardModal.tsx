@@ -252,6 +252,7 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 																fw="inherit"
 																className="leaderboard-table__player-link"
 																onClick={() => {
+																	onClose();
 																	onOpenProfile(entry.userId!);
 																}}
 															>

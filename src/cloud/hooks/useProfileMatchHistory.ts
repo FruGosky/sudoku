@@ -17,29 +17,34 @@ type Result = {
 
 export function useProfileMatchHistory(params: {
 	profileUserId: string | null;
-	isSelf: boolean;
+	allowDeviceLocalHistory: boolean;
 	refreshKey: number;
 }): Result {
-	const { profileUserId, isSelf, refreshKey } = params;
+	const { profileUserId, allowDeviceLocalHistory, refreshKey } = params;
 	const cloudAvailable = isSupabaseConfigured();
 
 	const remoteEntries = useSyncExternalStore(
 		subscribeUserMatchHistory,
-		() =>
-			profileUserId !== null && !isSelf
-				? getUserMatchHistory(profileUserId)
-				: null,
+		() => {
+			if (profileUserId === null || allowDeviceLocalHistory) return null;
+			return getUserMatchHistory(profileUserId);
+		},
 		() => null,
 	);
 
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		if (isSelf || profileUserId === null || !cloudAvailable) return;
+		if (allowDeviceLocalHistory || profileUserId === null || !cloudAvailable) {
+			setLoading(false);
+			return;
+		}
 
 		let cancelled = false;
 		setLoading(true);
-		void refreshUserMatchHistory(profileUserId, { force: refreshKey > 0 })
+		void refreshUserMatchHistory(profileUserId, {
+			force: refreshKey > 0,
+		})
 			.catch(() => undefined)
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -48,11 +53,17 @@ export function useProfileMatchHistory(params: {
 		return () => {
 			cancelled = true;
 		};
-	}, [isSelf, profileUserId, cloudAvailable, refreshKey]);
+	}, [allowDeviceLocalHistory, profileUserId, cloudAvailable, refreshKey]);
 
-	if (isSelf) {
+	const entries: MatchHistoryEntry[] = allowDeviceLocalHistory
+		? matchHistory.list()
+		: !cloudAvailable || profileUserId === null
+			? []
+			: (remoteEntries ?? []);
+
+	if (allowDeviceLocalHistory) {
 		return {
-			entries: matchHistory.list(),
+			entries,
 			loading: false,
 			showSyncedNote: false,
 		};
@@ -63,7 +74,7 @@ export function useProfileMatchHistory(params: {
 	}
 
 	return {
-		entries: remoteEntries ?? [],
+		entries,
 		loading: loading && remoteEntries === null,
 		showSyncedNote: true,
 	};

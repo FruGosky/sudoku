@@ -207,7 +207,14 @@ export default function App() {
 					{showAdmin ? (
 						<AdminEmailsScreen />
 					) : showProfile && profileTarget ? (
-						<ProfileScreen target={profileTarget} />
+						<ProfileScreen
+							key={
+								profileTarget.kind === 'user'
+									? profileTarget.userId
+									: 'self'
+							}
+							target={profileTarget}
+						/>
 					) : onHome ? (
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}

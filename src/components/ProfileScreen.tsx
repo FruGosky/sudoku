@@ -8,6 +8,7 @@ import type { ProfileViewTarget } from '@/types/game.types';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { canEditProfileIdentity } from '@/profile/profileEditCapability';
+import { allowDeviceLocalMatchHistory } from '@/profile/profileMatchHistoryView';
 import { useProfileMatchHistory } from '@/cloud/hooks/useProfileMatchHistory';
 import { usePlayerName } from '@/player/playerName';
 import { useState } from 'react';
@@ -55,13 +56,18 @@ export function ProfileScreen({ target }: Props) {
 		? savedName
 		: profile.displayName;
 
+	const matchHistoryUserId =
+		target.kind === 'user'
+			? target.userId
+			: (profile.userId ?? user?.id ?? null);
+
 	const {
 		entries: matchRows,
 		loading: matchHistoryLoading,
 		showSyncedNote: matchHistorySyncedNote,
 	} = useProfileMatchHistory({
-		profileUserId: profile.userId,
-		isSelf: profile.isSelf,
+		profileUserId: matchHistoryUserId,
+		allowDeviceLocalHistory: allowDeviceLocalMatchHistory(target),
 		refreshKey: profileRefreshKey,
 	});
 
@@ -201,7 +207,7 @@ export function ProfileScreen({ target }: Props) {
 					</Table.ScrollContainer>
 				</Stack>
 
-				{profile.userId !== null ? (
+				{matchHistoryUserId !== null ? (
 					<Stack gap="xs">
 						<Text size="sm" fw={600}>
 							Match history
@@ -217,7 +223,11 @@ export function ProfileScreen({ target }: Props) {
 								Loading match history…
 							</Text>
 						) : (
-							<MatchHistoryTable entries={matchRows} maxHeight={280} />
+							<MatchHistoryTable
+								key={matchHistoryUserId}
+								entries={matchRows}
+								maxHeight={280}
+							/>
 						)}
 					</Stack>
 				) : null}

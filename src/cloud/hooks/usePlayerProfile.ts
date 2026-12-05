@@ -28,7 +28,7 @@ import type {
 	GameVariant,
 	ProfileViewTarget,
 } from '@/types/game.types';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useSyncExternalStore } from 'react';
 
 export type { ProfileViewTarget };
@@ -121,6 +121,10 @@ export function usePlayerProfile(
 		null,
 	);
 	const [loadingCloud, setLoadingCloud] = useState(false);
+
+	useLayoutEffect(() => {
+		setPublicProfile(null);
+	}, [cloudUserId]);
 
 	useEffect(() => {
 		if (!opened || target === null) return;
@@ -236,7 +240,7 @@ export function usePlayerProfile(
 	]);
 
 	if (!opened || target === null) return EMPTY;
-	if (guestSnapshot) return guestSnapshot;
+	if (isSelf && !user && guestSnapshot) return guestSnapshot;
 	if (cloudSnapshot) return cloudSnapshot;
 	return { ...EMPTY, loading: loadingCloud };
 }
