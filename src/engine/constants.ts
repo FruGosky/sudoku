@@ -17,6 +17,8 @@ export const DIFFICULTY_CLUE_RANGES: Record<
 	easy: { min: 40, max: 46 },
 	medium: { min: 32, max: 39 },
 	hard: { min: 24, max: 31 },
+	/** Fewer givens than hard; carving keeps a unique solution. */
+	extreme: { min: 17, max: 23 },
 };
 
 /** Killer givens: fewer than classic; easy ≈ classic hard clue count. */
@@ -27,4 +29,5 @@ export const KILLER_DIFFICULTY_CLUE_RANGES: Record<
 	easy: { min: 24, max: 31 },
 	medium: { min: 17, max: 23 },
 	hard: { min: 10, max: 16 },
+	extreme: { min: 0, max: 0 },
 };

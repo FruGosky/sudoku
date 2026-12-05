@@ -20,6 +20,7 @@ const DIFFICULTIES: { value: Difficulty; label: string }[] = [
 	{ value: 'easy', label: 'Easy' },
 	{ value: 'medium', label: 'Medium' },
 	{ value: 'hard', label: 'Hard' },
+	{ value: 'extreme', label: 'Extreme' },
 ];
 
 export function NewGameModal() {

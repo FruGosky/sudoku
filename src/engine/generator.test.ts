@@ -7,7 +7,7 @@ import {
 } from '@engine/sudokuRules';
 import type { Difficulty } from '@/types/game.types';
 
-const difficulties: Difficulty[] = ['easy', 'medium', 'hard'];
+const difficulties: Difficulty[] = ['easy', 'medium', 'hard', 'extreme'];
 
 function countClues(puzzle: number[][]): number {
 	let n = 0;
