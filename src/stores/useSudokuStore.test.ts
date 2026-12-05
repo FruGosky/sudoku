@@ -89,6 +89,18 @@ describe('useSudokuStore', () => {
 		expect(useSudokuStore.getState().gameStatus).toBe('lost');
 	});
 
+	it('play again opens new game picker after win or loss', () => {
+		useSudokuStore.setState({ gameStatus: 'won', openedModal: 'gameWon' });
+		useSudokuStore.getState().playAgain();
+		expect(useSudokuStore.getState().openedModal).toBe('newGame');
+		expect(useSudokuStore.getState().gameStatus).toBe('won');
+
+		useSudokuStore.setState({ gameStatus: 'lost', openedModal: 'gameOver' });
+		useSudokuStore.getState().playAgain();
+		expect(useSudokuStore.getState().openedModal).toBe('newGame');
+		expect(useSudokuStore.getState().gameStatus).toBe('lost');
+	});
+
 	it('closes game over modal for board preview while staying lost', () => {
 		useSudokuStore.setState({
 			gameStatus: 'lost',

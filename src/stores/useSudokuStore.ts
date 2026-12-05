@@ -526,7 +526,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	previewLostBoard: () =>
 		set({ openedModal: null, selectedCell: null, armedDigit: null }),
 
-	playAgain: () => get().startNewGame(),
+	playAgain: () => get().requestNewGame(),
 
 	persist: () => {
 		const snapshot = buildSaveSnapshot(get());
