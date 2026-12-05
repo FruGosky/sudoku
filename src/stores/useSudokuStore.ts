@@ -10,9 +10,14 @@ import {
 } from '@engine/moves';
 import { gamePersistence } from '@persistence/index';
 import type { SavedGame } from '@persistence/types';
+import { leaderboard } from '@leaderboard/index';
+import { computeScore, type WinScoreSnapshot } from '@scoring/computeScore';
+import { countUserSolves } from '@scoring/countUserSolves';
+import { getPlayerName } from '@/player/playerName';
 import { displayElapsedMs, freezeTimer } from '@utils/formatElapsed';
 import { create } from 'zustand';
 import type {
+	AppScreen,
 	Cage,
 	CellState,
 	Coord,
@@ -29,6 +34,8 @@ function emptyCageMap(): number[][] {
 }
 
 type SudokuState = {
+	screen: AppScreen;
+	isBootstrapped: boolean;
 	cells: CellState[][];
 	solution: number[][];
 	cages: Cage[];
@@ -45,6 +52,7 @@ type SudokuState = {
 	gameStatus: GameStatus;
 	openedModal: GameModal;
 	isGenerating: boolean;
+	lastWinScore: WinScoreSnapshot | null;
 
 	bootstrap: () => void;
 	continueSavedGame: () => void;
@@ -52,6 +60,8 @@ type SudokuState = {
 	startNewGame: (difficulty?: Difficulty, variant?: GameVariant) => void;
 	requestNewGame: () => void;
 	confirmNewGame: (difficulty: Difficulty, variant: GameVariant) => void;
+	requestLeaveHome: () => void;
+	confirmLeaveHome: () => void;
 	setDifficulty: (difficulty: Difficulty) => void;
 	setGameVariant: (variant: GameVariant) => void;
 	setSelectedCell: (coord: Coord | null) => void;
@@ -72,6 +82,27 @@ type SudokuState = {
 	playAgain: () => void;
 	persist: () => void;
 };
+
+function homeIdleState(): Partial<SudokuState> {
+	return {
+		screen: 'home',
+		cells: [],
+		solution: [],
+		cages: [],
+		cageMap: emptyCageMap(),
+		selectedCell: null,
+		armedDigit: null,
+		isNoteMode: false,
+		livesLeft: initialLives(),
+		livesShakeNonce: 0,
+		timerElapsedMs: 0,
+		timerPlayingSince: null,
+		gameStatus: 'playing',
+		openedModal: null,
+		isGenerating: false,
+		lastWinScore: null,
+	};
+}
 
 function buildSaveSnapshot(state: SudokuState): SavedGame | null {
 	if (state.gameStatus !== 'playing' || state.isGenerating) return null;
@@ -115,6 +146,8 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 }
 
 export const useSudokuStore = create<SudokuState>((set, get) => ({
+	screen: 'home',
+	isBootstrapped: false,
 	cells: [],
 	solution: [],
 	cages: [],
@@ -131,20 +164,26 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	gameStatus: 'playing',
 	openedModal: null,
 	isGenerating: false,
+	lastWinScore: null,
 
 	bootstrap: () => {
 		const saved = gamePersistence.load();
 		if (saved && saved.gameStatus === 'playing') {
-			set({ openedModal: 'continue', ...loadIntoState(saved) });
+			set({
+				isBootstrapped: true,
+				screen: 'game',
+				openedModal: 'continue',
+				...loadIntoState(saved),
+			});
 			return;
 		}
-		get().startNewGame('medium', 'classic');
+		set({ isBootstrapped: true, ...homeIdleState() });
 	},
 
 	continueSavedGame: () => {
 		const saved = gamePersistence.load();
 		if (!saved) {
-			get().startNewGame();
+			set(homeIdleState());
 			return;
 		}
 		const awayMs = Math.max(
@@ -153,6 +192,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		);
 		const baseMs = saved.timerElapsedMs ?? 0;
 		set({
+			screen: 'game',
 			...loadIntoState(saved),
 			openedModal: null,
 			timerElapsedMs: baseMs + awayMs,
@@ -162,16 +202,22 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	discardSaveAndNewGame: () => {
 		gamePersistence.clear();
-		set({ openedModal: null });
-		get().startNewGame(get().difficulty, get().gameVariant);
+		set({ ...homeIdleState(), openedModal: 'newGame' });
 	},
 
 	startNewGame: (difficulty, variant) => {
 		const diff = difficulty ?? get().difficulty;
 		const gameVariant = variant ?? get().gameVariant;
-		set({ isGenerating: true, difficulty: diff, gameVariant, openedModal: null });
+		set({
+			isGenerating: true,
+			difficulty: diff,
+			gameVariant,
+			openedModal: null,
+			lastWinScore: null,
+		});
 		const generated = generateGame(gameVariant, diff);
 		set({
+			screen: 'game',
 			cells: generated.cells,
 			solution: generated.solution,
 			cages: generated.cages,
@@ -200,6 +246,20 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	confirmNewGame: (difficulty, variant) => {
 		gamePersistence.clear();
 		get().startNewGame(difficulty, variant);
+	},
+
+	requestLeaveHome: () => {
+		const { screen, cells } = get();
+		if (screen !== 'game' || cells.length === 0) {
+			get().confirmLeaveHome();
+			return;
+		}
+		set({ openedModal: 'leaveHome' });
+	},
+
+	confirmLeaveHome: () => {
+		gamePersistence.clear();
+		set(homeIdleState());
 	},
 
 	setDifficulty: (difficulty) => set({ difficulty }),
@@ -290,12 +350,55 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		const livesLeft = state.livesLeft - result.livesLost;
 		let gameStatus: GameStatus = state.gameStatus;
 		let openedModal: GameModal = null;
+		let lastWinScore: WinScoreSnapshot | null = null;
+
+		const timerUpdate =
+			result.won || result.lost
+				? freezeTimer(state.timerElapsedMs, state.timerPlayingSince)
+				: null;
 
 		if (result.won) {
 			gameStatus = 'won';
 			openedModal = 'gameWon';
 			gamePersistence.clear();
 			gameSounds.win();
+
+			const elapsedMs = timerUpdate?.timerElapsedMs ?? 0;
+			const solvedCount = countUserSolves(result.cells);
+			const breakdown = computeScore(solvedCount, elapsedMs);
+			const playerName = getPlayerName();
+			lastWinScore = {
+				...breakdown,
+				gameVariant: state.gameVariant,
+				difficulty: state.difficulty,
+				leaderboardSaved: false,
+				personalBestImproved: false,
+				storedBestScore: null,
+				beatPreviousBy: null,
+			};
+			if (playerName) {
+				const upsert = leaderboard.upsertPersonalBest({
+					playerName,
+					gameVariant: state.gameVariant,
+					difficulty: state.difficulty,
+					finalScore: breakdown.finalScore,
+					baseScore: breakdown.baseScore,
+					timeMult: breakdown.timeMult,
+					solvedCount: breakdown.solvedCount,
+					elapsedMs: breakdown.elapsedMs,
+				});
+				const beatPreviousBy =
+					upsert.improved && upsert.previousBest !== null
+						? breakdown.finalScore - upsert.previousBest.finalScore
+						: null;
+				lastWinScore = {
+					...lastWinScore,
+					leaderboardSaved: true,
+					personalBestImproved: upsert.improved,
+					storedBestScore: upsert.entry.finalScore,
+					beatPreviousBy,
+				};
+			}
 		} else if (result.lost) {
 			gameStatus = 'lost';
 			openedModal = 'gameOver';
@@ -320,18 +423,14 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 		const shouldShake = result.livesLost > 0 || result.lost;
 
-		const timerUpdate =
-			result.won || result.lost
-				? freezeTimer(state.timerElapsedMs, state.timerPlayingSince)
-				: {};
-
 		set({
 			cells: result.cells,
 			livesLeft,
 			gameStatus,
 			openedModal,
 			armedDigit,
-			...timerUpdate,
+			lastWinScore: result.won ? lastWinScore : state.lastWinScore,
+			...(timerUpdate ?? {}),
 			livesShakeNonce: shouldShake
 				? get().livesShakeNonce + 1
 				: get().livesShakeNonce,

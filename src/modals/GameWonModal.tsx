@@ -1,7 +1,9 @@
 import { ElapsedTimeStat } from '@components/ElapsedTimeStat';
 import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
-import { Button, Modal, Stack, Text, Title } from '@mantine/core';
+import { IconArrowUp } from '@icons/UiIcons';
+import { formatTimeMultiplier, formatScorePoints } from '@utils/formatScore';
+import { Button, Group, Modal, Stack, Text, Title } from '@mantine/core';
 import confetti from 'canvas-confetti';
 import { useEffect } from 'react';
 
@@ -10,6 +12,7 @@ export function GameWonModal() {
 	const playAgain = useSudokuStore((s) => s.playAgain);
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
+	const lastWinScore = useSudokuStore((s) => s.lastWinScore);
 
 	useEffect(() => {
 		if (!opened) return;
@@ -52,9 +55,76 @@ export function GameWonModal() {
 				<Text size="sm" fw={600}>
 					{formatGameModeLine(gameVariant, difficulty)}
 				</Text>
-				<Text size="sm" c="dimmed">
-					Great solve.
-				</Text>
+				{lastWinScore ? (
+					<Stack gap={4} align="center" className="win-score">
+						<Group
+							gap={8}
+							justify="center"
+							align="baseline"
+							wrap="nowrap"
+							className="win-score__total-row"
+						>
+							<Text size="xl" fw={800} className="win-score__total">
+								{formatScorePoints(lastWinScore.finalScore)} pts
+							</Text>
+							{lastWinScore.beatPreviousBy !== null &&
+							lastWinScore.beatPreviousBy > 0 ? (
+								<Group
+									gap={4}
+									align="baseline"
+									wrap="nowrap"
+									className="win-score__beat-inline"
+								>
+									<IconArrowUp
+										className="win-score__beat-inline-icon"
+										aria-hidden
+									/>
+									<Text
+										component="span"
+										size="lg"
+										fw={700}
+										className="win-score__beat-inline-delta"
+									>
+										+{formatScorePoints(lastWinScore.beatPreviousBy)}
+									</Text>
+								</Group>
+							) : null}
+						</Group>
+						<Text size="sm" c="dimmed">
+							{lastWinScore.solvedCount} solves · base{' '}
+							{formatScorePoints(lastWinScore.baseScore)} ·{' '}
+							{formatTimeMultiplier(lastWinScore.timeMult)}
+							{lastWinScore.timeFineBonus !== 0 ? (
+								<>
+									{' · '}
+									time{' '}
+									{lastWinScore.timeFineBonus > 0 ? '+' : ''}
+									{formatScorePoints(lastWinScore.timeFineBonus)}
+								</>
+							) : null}
+						</Text>
+						{lastWinScore.leaderboardSaved ? (
+							lastWinScore.personalBestImproved ? (
+								<Text size="sm" fw={600} c="teal">
+									{lastWinScore.beatPreviousBy === null
+										? 'First score for this mode — saved to leaderboard'
+										: 'New personal best — saved to leaderboard'}
+								</Text>
+							) : (
+								<Text size="sm" c="dimmed" ta="center">
+									Personal best{' '}
+									{formatScorePoints(lastWinScore.storedBestScore ?? 0)} saved
+									(this run{' '}
+									{formatScorePoints(lastWinScore.finalScore)})
+								</Text>
+							)
+						) : (
+							<Text size="sm" c="dimmed" ta="center">
+								Set your player name to save scores to the leaderboard.
+							</Text>
+						)}
+					</Stack>
+				) : null}
 				<ElapsedTimeStat />
 				<Button onClick={playAgain} fullWidth>
 					Play again

@@ -1,0 +1,188 @@
+import {
+	DIFFICULTY_LABELS,
+	DIFFICULTY_OPTIONS,
+	formatGameModeLine,
+	VARIANT_LABELS,
+	GAME_VARIANT_OPTIONS,
+} from '@/constants/gameLabels';
+import { usePlayerName } from '@/player/playerName';
+import type { Difficulty, GameVariant } from '@/types/game.types';
+import {
+	filterLeaderboardEntries,
+	leaderboard,
+	sortLeaderboardEntries,
+	type LeaderboardEntry,
+	type LeaderboardFilter,
+} from '@leaderboard/index';
+import { formatElapsed } from '@utils/formatElapsed';
+import { formatScorePoints } from '@utils/formatScore';
+import {
+	Modal,
+	NativeSelect,
+	SegmentedControl,
+	Stack,
+	Table,
+	Text,
+} from '@mantine/core';
+import { useMemo, useState } from 'react';
+
+type Props = {
+	opened: boolean;
+	onClose: () => void;
+};
+
+const MODE_FILTER_OPTIONS: { value: GameVariant | 'all'; label: string }[] = [
+	{ value: 'all', label: 'All' },
+	...GAME_VARIANT_OPTIONS,
+];
+
+const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
+	{ value: 'all', label: 'All' },
+	...DIFFICULTY_OPTIONS,
+];
+
+export function LeaderboardModal({ opened, onClose }: Props) {
+	const playerName = usePlayerName();
+	const [modeFilter, setModeFilter] = useState<GameVariant | 'all'>('all');
+	const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
+
+	const rows = useMemo(() => {
+		if (!opened) return [];
+		const filter: LeaderboardFilter = {
+			gameVariant: modeFilter,
+			difficulty: diffFilter,
+		};
+		return sortLeaderboardEntries(
+			filterLeaderboardEntries(leaderboard.list(), filter),
+		);
+	}, [opened, modeFilter, diffFilter]);
+
+	return (
+		<Modal
+			opened={opened}
+			onClose={onClose}
+			title="Leaderboard"
+			centered
+			size="lg"
+			removeScrollProps={{ allowPinchZoom: true }}
+		>
+			<Stack gap="md" className="leaderboard-modal">
+				<Stack gap={6} className="leaderboard-modal__filter">
+					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
+						Mode
+					</Text>
+					<SegmentedControl
+						fullWidth
+						size="sm"
+						value={modeFilter}
+						onChange={(value) => {
+							if (
+								value === 'all' ||
+								value === 'classic' ||
+								value === 'killer'
+							) {
+								setModeFilter(value);
+							}
+						}}
+						data={MODE_FILTER_OPTIONS}
+					/>
+				</Stack>
+
+				<NativeSelect
+					label="Difficulty"
+					data={DIFF_FILTER_OPTIONS}
+					value={diffFilter}
+					onChange={(event) => {
+						const value = event.currentTarget.value;
+						if (
+							value === 'all' ||
+							value === 'easy' ||
+							value === 'medium' ||
+							value === 'hard' ||
+							value === 'extreme'
+						) {
+							setDiffFilter(value);
+						}
+					}}
+				/>
+
+				{rows.length === 0 ? (
+					<Text size="sm" c="dimmed" ta="center" py="md">
+						No scores yet for this filter. Win a puzzle to appear here.
+					</Text>
+				) : (
+					<Table.ScrollContainer minWidth={320} maxHeight={280}>
+						<Table
+							striped
+							highlightOnHover
+							withTableBorder
+							className="leaderboard-table"
+						>
+							<Table.Thead>
+								<Table.Tr>
+									<Table.Th>#</Table.Th>
+									<Table.Th>Player</Table.Th>
+									<Table.Th>Mode</Table.Th>
+									<Table.Th ta="right">Score</Table.Th>
+									<Table.Th ta="right">Time</Table.Th>
+								</Table.Tr>
+							</Table.Thead>
+							<Table.Tbody>
+								{rows.map((entry: LeaderboardEntry, index: number) => {
+									const isYou =
+										playerName !== null &&
+										entry.playerName === playerName;
+									const showMode =
+										modeFilter === 'all' || diffFilter === 'all';
+									const modeCell =
+										modeFilter === 'all' && diffFilter === 'all'
+											? formatGameModeLine(
+													entry.gameVariant,
+													entry.difficulty,
+												)
+											: modeFilter === 'all'
+												? VARIANT_LABELS[entry.gameVariant]
+												: diffFilter === 'all'
+													? DIFFICULTY_LABELS[entry.difficulty]
+													: '—';
+									return (
+										<Table.Tr
+											key={entry.id}
+											className={
+												isYou ? 'leaderboard-table__row--you' : undefined
+											}
+										>
+											<Table.Td>{index + 1}</Table.Td>
+											<Table.Td fw={isYou ? 700 : 500}>
+												{entry.playerName}
+												{isYou ? (
+													<Text span size="xs" c="dimmed">
+														{' '}
+														(you)
+													</Text>
+												) : null}
+											</Table.Td>
+											<Table.Td>
+												{showMode ? (
+													<Text size="sm">{modeCell}</Text>
+												) : (
+													'—'
+												)}
+											</Table.Td>
+											<Table.Td ta="right" ff="monospace">
+												{formatScorePoints(entry.finalScore)}
+											</Table.Td>
+											<Table.Td ta="right" ff="monospace">
+												{formatElapsed(entry.elapsedMs)}
+											</Table.Td>
+										</Table.Tr>
+									);
+								})}
+							</Table.Tbody>
+						</Table>
+					</Table.ScrollContainer>
+				)}
+			</Stack>
+		</Modal>
+	);
+}

@@ -67,6 +67,8 @@ export function seedPlayingClassic(
 	const puzzle = puzzleFromSolution(solution, clearCoords);
 	const cells = cellsFromPuzzle(puzzle);
 	useSudokuStore.setState({
+		screen: 'game',
+		isBootstrapped: true,
 		cells,
 		solution,
 		cages: [],

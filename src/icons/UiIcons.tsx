@@ -87,6 +87,72 @@ export function IconBellOff(props: IconProps) {
 	);
 }
 
+export function IconTrophy(props: IconProps) {
+	return (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			width={20}
+			height={20}
+			aria-hidden
+			{...props}
+		>
+			<path d="M8 21h8" />
+			<path d="M12 17v4" />
+			<path d="M7 4h10" />
+			<path d="M17 4v3a5 5 0 0 1-10 0V4" />
+			<path d="M5 5H3v2a4 4 0 0 0 4 4" />
+			<path d="M19 5h2v2a4 4 0 0 1-4 4" />
+		</svg>
+	);
+}
+
+export function IconChevronLeft(props: IconProps) {
+	return (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2.5"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			width={22}
+			height={22}
+			aria-hidden
+			{...props}
+		>
+			<path d="m15 18-6-6 6-6" />
+		</svg>
+	);
+}
+
+export function IconArrowUp(props: IconProps) {
+	return (
+		<svg
+			xmlns="http://www.w3.org/2000/svg"
+			width="1em"
+			height="1em"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="2.5"
+			strokeLinecap="round"
+			strokeLinejoin="round"
+			aria-hidden
+			{...props}
+		>
+			<path d="M12 19V5" />
+			<path d="m5 12 7-7 7 7" />
+		</svg>
+	);
+}
+
 export function IconPencil(props: IconProps) {
 	return (
 		<svg

@@ -1,4 +1,8 @@
 import { useSudokuStore } from '@stores/useSudokuStore';
+import {
+	DIFFICULTY_OPTIONS,
+	GAME_VARIANT_OPTIONS,
+} from '@/constants/gameLabels';
 import type { Difficulty, GameVariant } from '@/types/game.types';
 import {
 	Button,
@@ -11,26 +15,17 @@ import {
 } from '@mantine/core';
 import { useEffect, useState } from 'react';
 
-const VARIANTS: { value: GameVariant; label: string }[] = [
-	{ value: 'classic', label: 'Classic' },
-	{ value: 'killer', label: 'Killer' },
-];
-
-const DIFFICULTIES: { value: Difficulty; label: string }[] = [
-	{ value: 'easy', label: 'Easy' },
-	{ value: 'medium', label: 'Medium' },
-	{ value: 'hard', label: 'Hard' },
-	{ value: 'extreme', label: 'Extreme' },
-];
-
 export function NewGameModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'newGame');
+	const screen = useSudokuStore((s) => s.screen);
 	const gameStatus = useSudokuStore((s) => s.gameStatus);
+	const hasBoard = useSudokuStore((s) => s.cells.length > 0);
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 	const closeModal = useSudokuStore((s) => s.closeModal);
 	const confirmNewGame = useSudokuStore((s) => s.confirmNewGame);
-	const abandoningRun = gameStatus === 'playing';
+	const abandoningRun =
+		screen === 'game' && gameStatus === 'playing' && hasBoard;
 	const [pickedDiff, setPickedDiff] = useState<Difficulty>(difficulty);
 	const [pickedVariant, setPickedVariant] = useState<GameVariant>(gameVariant);
 
@@ -81,7 +76,7 @@ export function NewGameModal() {
 						size="md"
 						value={pickedVariant}
 						onChange={(value) => setPickedVariant(value as GameVariant)}
-						data={VARIANTS}
+						data={GAME_VARIANT_OPTIONS}
 					/>
 					<Text size="xs" c="dimmed">
 						{pickedVariant === 'classic'
@@ -102,7 +97,7 @@ export function NewGameModal() {
 						Difficulty
 					</Text>
 					<Stack gap="xs" className="new-game-modal__difficulty">
-						{DIFFICULTIES.map((item) => {
+						{DIFFICULTY_OPTIONS.map((item) => {
 							const selected = pickedDiff === item.value;
 							return (
 								<Button

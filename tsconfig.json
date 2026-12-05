@@ -27,6 +27,8 @@
 			"@icons/*": ["./src/icons/*"],
 			"@audio/*": ["./src/audio/*"],
 			"@modals/*": ["./src/modals/*"],
+			"@scoring/*": ["./src/scoring/*"],
+			"@leaderboard/*": ["./src/leaderboard/*"],
 			"@utils/*": ["./src/utils/*"]
 		}
 	},

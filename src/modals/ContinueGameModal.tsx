@@ -20,7 +20,7 @@ export function ContinueGameModal() {
 				<Text size="sm">You have a game in progress. Continue or start fresh?</Text>
 				<Group grow>
 					<Button variant="light" onClick={discardSaveAndNewGame}>
-						New game
+						Start fresh
 					</Button>
 					<Button onClick={continueSavedGame}>Continue</Button>
 				</Group>

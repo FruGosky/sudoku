@@ -1,0 +1,45 @@
+import type { Difficulty, GameVariant } from '@/types/game.types';
+
+export type LeaderboardEntry = {
+	id: string;
+	playerName: string;
+	gameVariant: GameVariant;
+	difficulty: Difficulty;
+	finalScore: number;
+	baseScore: number;
+	timeMult: number;
+	solvedCount: number;
+	elapsedMs: number;
+	achievedAt: string;
+};
+
+export type LeaderboardFilter = {
+	gameVariant: GameVariant | 'all';
+	difficulty: Difficulty | 'all';
+};
+
+export type UpsertPersonalBestInput = {
+	playerName: string;
+	gameVariant: GameVariant;
+	difficulty: Difficulty;
+	finalScore: number;
+	baseScore: number;
+	timeMult: number;
+	solvedCount: number;
+	elapsedMs: number;
+	achievedAt?: string;
+};
+
+export type UpsertPersonalBestResult = {
+	entry: LeaderboardEntry;
+	improved: boolean;
+	previousBest: LeaderboardEntry | null;
+};
+
+export interface LeaderboardPort {
+	list(): LeaderboardEntry[];
+	upsertPersonalBest(
+		input: UpsertPersonalBestInput,
+	): UpsertPersonalBestResult;
+	clear(): void;
+}

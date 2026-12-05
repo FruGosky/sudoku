@@ -1,0 +1,41 @@
+import { upsertPersonalBestInList } from '@leaderboard/upsertPersonalBest';
+import type {
+	LeaderboardEntry,
+	LeaderboardPort,
+	UpsertPersonalBestInput,
+	UpsertPersonalBestResult,
+} from '@leaderboard/types';
+
+const STORAGE_KEY = 'sudoku.leaderboard.v1';
+
+function readAll(): LeaderboardEntry[] {
+	try {
+		const raw = localStorage.getItem(STORAGE_KEY);
+		if (!raw) return [];
+		const parsed = JSON.parse(raw) as LeaderboardEntry[];
+		if (!Array.isArray(parsed)) return [];
+		return parsed;
+	} catch {
+		return [];
+	}
+}
+
+function writeAll(entries: LeaderboardEntry[]): void {
+	localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+export const localStorageLeaderboardAdapter: LeaderboardPort = {
+	list(): LeaderboardEntry[] {
+		return readAll();
+	},
+	upsertPersonalBest(
+		input: UpsertPersonalBestInput,
+	): UpsertPersonalBestResult {
+		const { entries, result } = upsertPersonalBestInList(readAll(), input);
+		if (result.improved) writeAll(entries);
+		return result;
+	},
+	clear(): void {
+		localStorage.removeItem(STORAGE_KEY);
+	},
+};

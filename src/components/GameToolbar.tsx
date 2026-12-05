@@ -14,9 +14,11 @@ export function GameToolbar({ onEditPlayerName }: Props) {
 		<div className="game-toolbar">
 			<DifficultySelector />
 			<PlayerHud onEditName={onEditPlayerName} />
-			<Button variant="default" onClick={requestNewGame} size="xs">
-				New game
-			</Button>
+			<div className="game-toolbar__actions">
+				<Button variant="default" onClick={requestNewGame} size="xs">
+					New game
+				</Button>
+			</div>
 		</div>
 	);
 }

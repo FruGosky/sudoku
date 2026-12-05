@@ -12,6 +12,18 @@ export const VARIANT_LABELS: Record<GameVariant, string> = {
 	killer: 'Killer',
 };
 
+export const GAME_VARIANT_OPTIONS: { value: GameVariant; label: string }[] = [
+	{ value: 'classic', label: 'Classic' },
+	{ value: 'killer', label: 'Killer' },
+];
+
+export const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
+	{ value: 'easy', label: 'Easy' },
+	{ value: 'medium', label: 'Medium' },
+	{ value: 'hard', label: 'Hard' },
+	{ value: 'extreme', label: 'Extreme' },
+];
+
 export function formatGameModeLine(
 	variant: GameVariant,
 	difficulty: Difficulty,

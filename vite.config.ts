@@ -118,6 +118,8 @@ export default defineConfig({
 			'@icons': path.resolve(rootDir, './src/icons'),
 			'@audio': path.resolve(rootDir, './src/audio'),
 			'@modals': path.resolve(rootDir, './src/modals'),
+			'@scoring': path.resolve(rootDir, './src/scoring'),
+			'@leaderboard': path.resolve(rootDir, './src/leaderboard'),
 			'@utils': path.resolve(rootDir, './src/utils'),
 		},
 	},

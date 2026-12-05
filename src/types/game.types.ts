@@ -15,7 +15,10 @@ export type GameModal =
 	| 'continue'
 	| 'gameWon'
 	| 'gameOver'
-	| 'newGame';
+	| 'newGame'
+	| 'leaveHome';
+
+export type AppScreen = 'home' | 'game';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 
