@@ -3,6 +3,7 @@ import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { IconArrowUp } from '@icons/UiIcons';
 import { formatTimeMultiplier, formatScorePoints } from '@utils/formatScore';
+import { EndGameModalShell } from '@modals/EndGameModalShell';
 import { Button, Group, Modal, Stack, Text, Title } from '@mantine/core';
 import confetti from 'canvas-confetti';
 import { useEffect } from 'react';
@@ -10,6 +11,7 @@ import { useEffect } from 'react';
 export function GameWonModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'gameWon');
 	const playAgain = useSudokuStore((s) => s.playAgain);
+	const previewLostBoard = useSudokuStore((s) => s.previewLostBoard);
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 	const lastWinScore = useSudokuStore((s) => s.lastWinScore);
@@ -50,8 +52,9 @@ export function GameWonModal() {
 			closeOnClickOutside={false}
 			closeOnEscape={false}
 		>
-			<Stack gap="md" align="center">
-				<Title order={3}>You won!</Title>
+			<EndGameModalShell>
+				<Stack gap="md" align="center" w="100%">
+					<Title order={3}>You won!</Title>
 				<Text size="sm" fw={600}>
 					{formatGameModeLine(gameVariant, difficulty)}
 				</Text>
@@ -125,11 +128,15 @@ export function GameWonModal() {
 						)}
 					</Stack>
 				) : null}
-				<ElapsedTimeStat />
-				<Button onClick={playAgain} fullWidth>
-					Play again
-				</Button>
-			</Stack>
+					<ElapsedTimeStat />
+					<Button variant="default" onClick={previewLostBoard} fullWidth>
+						View board
+					</Button>
+					<Button onClick={playAgain} fullWidth>
+						Play again
+					</Button>
+				</Stack>
+			</EndGameModalShell>
 		</Modal>
 	);
 }

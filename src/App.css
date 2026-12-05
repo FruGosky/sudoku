@@ -1039,6 +1039,23 @@ body.game-over-fx .app-shell {
   background-color: light-dark(#6d28d9, #7c3aed);
 }
 
+.end-game-modal {
+  position: relative;
+  width: 100%;
+}
+
+.end-game-modal__home-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  color: light-dark(var(--mantine-color-gray-6), var(--mantine-color-gray-5));
+}
+
+.end-game-modal__home-btn:hover {
+  color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-gray-3));
+}
+
 .game-over-modal__body {
   animation: game-over-shake 0.55s ease;
 }

@@ -1,6 +1,7 @@
 import { ElapsedTimeStat } from '@components/ElapsedTimeStat';
 import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
+import { EndGameModalShell } from '@modals/EndGameModalShell';
 import { Button, Modal, Stack, Text, Title } from '@mantine/core';
 import { useEffect } from 'react';
 
@@ -27,24 +28,26 @@ export function GameOverModal() {
 			closeOnEscape={false}
 			classNames={{ content: 'game-over-modal' }}
 		>
-			<Stack gap="md" align="center" className="game-over-modal__body">
-				<Title order={3} className="game-over-modal__title">
-					Game over
-				</Title>
-				<Text size="sm" fw={600}>
-					{formatGameModeLine(gameVariant, difficulty)}
-				</Text>
-				<Text size="sm" c="dimmed">
-					Three mistakes — try another puzzle.
-				</Text>
-				<ElapsedTimeStat />
-				<Button variant="default" onClick={previewLostBoard} fullWidth>
-					View board
-				</Button>
-				<Button onClick={playAgain} fullWidth>
-					Play again
-				</Button>
-			</Stack>
+			<EndGameModalShell className="game-over-modal__body">
+				<Stack gap="md" align="center" w="100%">
+					<Title order={3} className="game-over-modal__title">
+						Game over
+					</Title>
+					<Text size="sm" fw={600}>
+						{formatGameModeLine(gameVariant, difficulty)}
+					</Text>
+					<Text size="sm" c="dimmed">
+						Three mistakes — try another puzzle.
+					</Text>
+					<ElapsedTimeStat />
+					<Button variant="default" onClick={previewLostBoard} fullWidth>
+						View board
+					</Button>
+					<Button onClick={playAgain} fullWidth>
+						Play again
+					</Button>
+				</Stack>
+			</EndGameModalShell>
 		</Modal>
 	);
 }
