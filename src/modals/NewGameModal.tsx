@@ -24,10 +24,12 @@ const DIFFICULTIES: { value: Difficulty; label: string }[] = [
 
 export function NewGameModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'newGame');
+	const gameStatus = useSudokuStore((s) => s.gameStatus);
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 	const closeModal = useSudokuStore((s) => s.closeModal);
 	const confirmNewGame = useSudokuStore((s) => s.confirmNewGame);
+	const abandoningRun = gameStatus === 'playing';
 	const [pickedDiff, setPickedDiff] = useState<Difficulty>(difficulty);
 	const [pickedVariant, setPickedVariant] = useState<GameVariant>(gameVariant);
 
@@ -51,9 +53,13 @@ export function NewGameModal() {
 		>
 			<Stack gap="lg" className="new-game-modal">
 				<Stack gap={4}>
-					<Title order={3}>Start a new game?</Title>
+					<Title order={3}>
+						{abandoningRun ? 'Start a new game?' : 'New game'}
+					</Title>
 					<Text size="sm" c="dimmed">
-						Your current progress will be lost.
+						{abandoningRun
+							? 'Your current progress will be lost.'
+							: 'Choose mode and difficulty for your next puzzle.'}
 					</Text>
 				</Stack>
 
@@ -109,17 +115,27 @@ export function NewGameModal() {
 					</Stack>
 				</Stack>
 
-				<Group grow mt="xs">
-					<Button variant="default" onClick={closeModal}>
-						Keep playing
-					</Button>
+				{abandoningRun ? (
+					<Group grow mt="xs">
+						<Button variant="default" onClick={closeModal}>
+							Keep playing
+						</Button>
+						<Button
+							color="red"
+							onClick={() => confirmNewGame(pickedDiff, pickedVariant)}
+						>
+							New game
+						</Button>
+					</Group>
+				) : (
 					<Button
-						color="red"
+						mt="xs"
+						fullWidth
 						onClick={() => confirmNewGame(pickedDiff, pickedVariant)}
 					>
-						New game
+						Start game
 					</Button>
-				</Group>
+				)}
 			</Stack>
 		</Modal>
 	);

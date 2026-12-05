@@ -28,9 +28,32 @@ export function handleGameplayKeyDown(
 	actions: KeyboardGameplayActions,
 ): void {
 	if (isTypingTarget(event.target)) return;
-	if (gameStatus !== 'playing') return;
 
 	const key = event.key.toLowerCase();
+
+	if (gameStatus === 'lost') {
+		if (
+			event.key === 'ArrowUp' ||
+			event.key === 'ArrowDown' ||
+			event.key === 'ArrowLeft' ||
+			event.key === 'ArrowRight'
+		) {
+			event.preventDefault();
+			const map: Record<string, [number, number]> = {
+				ArrowUp: [-1, 0],
+				ArrowDown: [1, 0],
+				ArrowLeft: [0, -1],
+				ArrowRight: [0, 1],
+			};
+			const [dr, dc] = map[event.key];
+			actions.moveSelection(dr, dc);
+		} else if (event.key === 'Escape') {
+			actions.clearSelection();
+		}
+		return;
+	}
+
+	if (gameStatus !== 'playing') return;
 
 	if (key === 'n' || key === 'tab') {
 		event.preventDefault();

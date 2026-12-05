@@ -82,6 +82,37 @@ describe('useSudokuStore', () => {
 		expect(state.timerElapsedMs).toBeGreaterThanOrEqual(1000);
 	});
 
+	it('opens new game picker after loss instead of skipping straight to generate', () => {
+		useSudokuStore.setState({ gameStatus: 'lost', openedModal: null });
+		useSudokuStore.getState().requestNewGame();
+		expect(useSudokuStore.getState().openedModal).toBe('newGame');
+		expect(useSudokuStore.getState().gameStatus).toBe('lost');
+	});
+
+	it('closes game over modal for board preview while staying lost', () => {
+		useSudokuStore.setState({
+			gameStatus: 'lost',
+			openedModal: 'gameOver',
+			selectedCell: { row: 1, col: 1 },
+			armedDigit: 4,
+		});
+		useSudokuStore.getState().previewLostBoard();
+		const state = useSudokuStore.getState();
+		expect(state.openedModal).toBeNull();
+		expect(state.gameStatus).toBe('lost');
+		expect(state.selectedCell).toBeNull();
+		expect(state.armedDigit).toBeNull();
+	});
+
+	it('allows selecting cells after loss for read-only preview', () => {
+		useSudokuStore.setState({ gameStatus: 'lost' });
+		useSudokuStore.getState().handleCellClick({ row: 0, col: 2 });
+		expect(useSudokuStore.getState().selectedCell).toEqual({ row: 0, col: 2 });
+		const before = useSudokuStore.getState().cells[0][2];
+		useSudokuStore.getState().applyDigitAt({ row: 0, col: 2 }, 4);
+		expect(useSudokuStore.getState().cells[0][2]).toEqual(before);
+	});
+
 	it('declares game over after three mistakes', () => {
 		const cells = cellsFromPuzzle(
 			puzzleFromSolution(KNOWN_SOLUTION, [

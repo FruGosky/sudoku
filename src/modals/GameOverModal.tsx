@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 export function GameOverModal() {
 	const opened = useSudokuStore((s) => s.openedModal === 'gameOver');
 	const playAgain = useSudokuStore((s) => s.playAgain);
+	const previewLostBoard = useSudokuStore((s) => s.previewLostBoard);
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 
@@ -37,6 +38,9 @@ export function GameOverModal() {
 					Three mistakes — try another puzzle.
 				</Text>
 				<ElapsedTimeStat />
+				<Button variant="default" onClick={previewLostBoard} fullWidth>
+					View board
+				</Button>
 				<Button onClick={playAgain} fullWidth>
 					Play again
 				</Button>

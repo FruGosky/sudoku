@@ -119,4 +119,17 @@ describe('handleGameplayKeyDown', () => {
 		);
 		expect(a.applyDigit).not.toHaveBeenCalled();
 	});
+
+	it('allows arrow navigation when lost for board preview', () => {
+		const a = actions();
+		handleGameplayKeyDown(
+			new KeyboardEvent('keydown', { key: 'ArrowRight' }),
+			'lost',
+			cells,
+			{ row: 0, col: 0 },
+			a,
+		);
+		expect(a.moveSelection).toHaveBeenCalledWith(0, 1);
+		expect(a.applyDigit).not.toHaveBeenCalled();
+	});
 });

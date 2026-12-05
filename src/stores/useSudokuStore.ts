@@ -68,6 +68,7 @@ type SudokuState = {
 	) => void;
 	moveSelection: (deltaRow: number, deltaCol: number) => void;
 	closeModal: () => void;
+	previewLostBoard: () => void;
 	playAgain: () => void;
 	persist: () => void;
 };
@@ -193,10 +194,6 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	requestNewGame: () => {
-		if (get().gameStatus !== 'playing') {
-			get().startNewGame();
-			return;
-		}
 		set({ openedModal: 'newGame' });
 	},
 
@@ -227,7 +224,14 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	handleCellClick: (coord) => {
 		const state = get();
-		if (state.gameStatus !== 'playing' || state.isGenerating) return;
+		if (state.isGenerating) return;
+
+		if (state.gameStatus === 'lost') {
+			set({ selectedCell: coord, armedDigit: null });
+			return;
+		}
+
+		if (state.gameStatus !== 'playing') return;
 
 		if (state.armedDigit !== null) {
 			get().applyDigitAt(coord, state.armedDigit);
@@ -348,6 +352,9 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	closeModal: () => set({ openedModal: null }),
+
+	previewLostBoard: () =>
+		set({ openedModal: null, selectedCell: null, armedDigit: null }),
 
 	playAgain: () => get().startNewGame(),
 
