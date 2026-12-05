@@ -1,0 +1,214 @@
+import { getAuthSnapshot } from '@/cloud/auth/session';
+import {
+	fetchGlobalLeaderboard,
+	upsertRemotePersonalBest,
+} from '@/cloud/leaderboardRemote';
+import {
+	fetchRemoteMatchHistory,
+	insertRemoteMatch,
+} from '@/cloud/matchHistoryRemote';
+import {
+	clearAccountBestScore,
+	refreshAccountBestScore,
+} from '@/cloud/accountBestScore';
+import {
+	clearAccountProfile,
+	refreshAccountProfile,
+} from '@/cloud/profileStore';
+import {
+	readGlobalLeaderboardCache,
+	writeGlobalLeaderboardCache,
+} from '@/cloud/globalLeaderboardCache';
+import { isSupabaseConfigured } from '@/cloud/env';
+import {
+	dequeuePending,
+	enqueuePending,
+	pendingQueueSize,
+	type PendingOp,
+} from '@/cloud/sync/pendingQueue';
+import { patchSyncStatus } from '@/cloud/sync/syncStatus';
+import {
+	localStorageMatchHistoryAdapter,
+	replaceMatchHistoryEntries,
+} from '@matchHistory/localStorageAdapter';
+import { sortMatchHistoryEntries } from '@matchHistory/sortEntries';
+import type { UpsertPersonalBestInput } from '@leaderboard/types';
+import type { AppendMatchInput } from '@matchHistory/types';
+import type { LeaderboardEntry } from '@leaderboard/types';
+import type { MatchHistoryEntry } from '@matchHistory/types';
+
+let authMergeDoneForUser: string | null = null;
+
+function isOnline(): boolean {
+	return typeof navigator !== 'undefined' ? navigator.onLine : true;
+}
+
+function hasSession(): boolean {
+	const { user } = getAuthSnapshot();
+	return user !== null;
+}
+
+async function runPendingQueue(): Promise<void> {
+	if (!hasSession() || !isOnline()) {
+		patchSyncStatus({ pendingCount: pendingQueueSize() });
+		return;
+	}
+
+	patchSyncStatus({ syncing: true, lastError: null });
+	let op: PendingOp | null;
+	while ((op = dequeuePending()) !== null) {
+		if (op.type === 'leaderboard') {
+			const ok = await upsertRemotePersonalBest(op.input);
+			if (ok === null) {
+				enqueuePending(op);
+				break;
+			}
+		} else {
+			const ok = await insertRemoteMatch(op.input, op.clientId);
+			if (!ok) {
+				enqueuePending(op);
+				break;
+			}
+		}
+	}
+	patchSyncStatus({
+		syncing: false,
+		pendingCount: pendingQueueSize(),
+	});
+}
+
+function mergeKey(entry: MatchHistoryEntry): string {
+	return `${entry.finishedAt}|${entry.gameVariant}|${entry.difficulty}|${entry.outcome}`;
+}
+
+async function mergeLocalMatchHistoryWithRemote(): Promise<void> {
+	const remote = await fetchRemoteMatchHistory();
+	const local = localStorageMatchHistoryAdapter.list();
+	const byKey = new Map<string, MatchHistoryEntry>();
+	for (const entry of [...remote, ...local]) {
+		byKey.set(mergeKey(entry), entry);
+	}
+	const merged = sortMatchHistoryEntries([...byKey.values()]);
+	replaceMatchHistoryEntries(merged);
+}
+
+export const cloudSync = {
+	async onAuthChange(): Promise<void> {
+		if (!isSupabaseConfigured()) return;
+		const { user, ready } = getAuthSnapshot();
+		if (!ready) return;
+
+		if (!user) {
+			authMergeDoneForUser = null;
+			patchSyncStatus({ pendingCount: pendingQueueSize() });
+			clearAccountProfile();
+			clearAccountBestScore();
+			return;
+		}
+
+		if (authMergeDoneForUser !== user.id) {
+			authMergeDoneForUser = user.id;
+			patchSyncStatus({ syncing: true, lastError: null });
+			try {
+				await refreshAccountProfile();
+				if (isOnline()) {
+					await mergeLocalMatchHistoryWithRemote();
+					const localOnly = localStorageMatchHistoryAdapter.list();
+					for (const entry of localOnly) {
+						void this.queueMatchSync(
+							{
+								playerName: entry.playerName,
+								gameVariant: entry.gameVariant,
+								difficulty: entry.difficulty,
+								outcome: entry.outcome,
+								elapsedMs: entry.elapsedMs,
+								solvedCount: entry.solvedCount,
+								score: entry.score,
+								finishedAt: entry.finishedAt,
+							},
+							entry.id,
+						);
+					}
+					await this.refreshGlobalLeaderboard();
+					await refreshAccountBestScore();
+				}
+			} catch (err) {
+				patchSyncStatus({
+					lastError:
+						err instanceof Error ? err.message : 'Sign-in sync failed',
+				});
+			} finally {
+				await runPendingQueue();
+			}
+		} else {
+			await runPendingQueue();
+		}
+	},
+
+	async refreshGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
+		if (!hasSession() || !isOnline()) return readGlobalLeaderboardCache();
+		const entries = await fetchGlobalLeaderboard();
+		writeGlobalLeaderboardCache(entries);
+		return entries;
+	},
+
+	getCachedGlobalLeaderboard() {
+		return readGlobalLeaderboardCache();
+	},
+
+	async queueLeaderboardUpsert(input: UpsertPersonalBestInput): Promise<void> {
+		if (!isSupabaseConfigured() || !hasSession()) return;
+		if (!isOnline()) {
+			enqueuePending({ type: 'leaderboard', input });
+			patchSyncStatus({ pendingCount: pendingQueueSize() });
+			return;
+		}
+		patchSyncStatus({ syncing: true, lastError: null });
+		const result = await upsertRemotePersonalBest(input);
+		if (result === null) {
+			enqueuePending({ type: 'leaderboard', input });
+			patchSyncStatus({
+				syncing: false,
+				pendingCount: pendingQueueSize(),
+				lastError: 'Could not save score to cloud',
+			});
+			return;
+		}
+		await this.refreshGlobalLeaderboard();
+		await refreshAccountBestScore();
+		patchSyncStatus({ syncing: false, pendingCount: pendingQueueSize() });
+	},
+
+	async queueMatchSync(
+		input: AppendMatchInput,
+		clientId: string,
+	): Promise<void> {
+		if (!isSupabaseConfigured() || !hasSession()) return;
+		if (!isOnline()) {
+			enqueuePending({ type: 'match', input, clientId });
+			patchSyncStatus({ pendingCount: pendingQueueSize() });
+			return;
+		}
+		const ok = await insertRemoteMatch(input, clientId);
+		if (!ok) {
+			enqueuePending({ type: 'match', input, clientId });
+			patchSyncStatus({
+				pendingCount: pendingQueueSize(),
+				lastError: 'Could not sync match history',
+			});
+		}
+	},
+
+	async flushWhenOnline(): Promise<void> {
+		if (!isOnline()) return;
+		await runPendingQueue();
+		await this.refreshGlobalLeaderboard();
+		await refreshAccountBestScore();
+	},
+};
+
+if (typeof window !== 'undefined') {
+	window.addEventListener('online', () => {
+		void cloudSync.flushWhenOnline();
+	});
+}

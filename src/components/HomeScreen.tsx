@@ -1,4 +1,8 @@
-import { getPlayerBestOverallScore } from '@leaderboard/playerBestOverall';
+import { AccountAuthCard } from '@components/AccountAuthCard';
+import { InstallAppHomeSection } from '@components/InstallAppHomeSection';
+import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
+import { useAuth } from '@/cloud/auth/useAuth';
+import { useHomeBestScore } from '@/cloud/hooks/useHomeBestScore';
 import { usePlayerName } from '@/player/playerName';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { Button, Paper, Text, UnstyledButton } from '@mantine/core';
@@ -13,9 +17,17 @@ export function HomeScreen({
 	onOpenMatchHistory,
 }: Props) {
 	const requestNewGame = useSudokuStore((s) => s.requestNewGame);
+	const { user } = useAuth();
 	const playerName = usePlayerName();
-	const best =
-		playerName !== null ? getPlayerBestOverallScore(playerName) : null;
+	const { profile, needsUsername } = useAccountProfile();
+	const { bestScore, loading: bestLoading } = useHomeBestScore();
+
+	const displayName =
+		user && profile?.username_chosen
+			? profile.display_name
+			: needsUsername
+				? null
+				: playerName;
 
 	return (
 		<div className="home-screen">
@@ -41,15 +53,15 @@ export function HomeScreen({
 								>
 									Player
 								</Text>
-								{playerName ? (
+								{displayName ? (
 									<UnstyledButton
 										type="button"
 										className="home-screen__name-btn"
 										onClick={onEditPlayerName}
-										aria-label={`${playerName}. Tap to change name.`}
+										aria-label={`${displayName}. Tap to change name.`}
 									>
 										<Text fw={700} size="xl" className="home-screen__name">
-											{playerName}
+											{displayName}
 										</Text>
 									</UnstyledButton>
 								) : (
@@ -58,7 +70,7 @@ export function HomeScreen({
 										size="compact-sm"
 										onClick={onEditPlayerName}
 									>
-										Set your name
+										{user ? 'Choose your username' : 'Set your name'}
 									</Button>
 								)}
 							</div>
@@ -76,16 +88,22 @@ export function HomeScreen({
 									fw={800}
 									className="home-screen__best-score"
 									aria-label={
-										best
-											? `Best overall score ${best.finalScore}`
+										bestScore !== null
+											? `Best overall score ${bestScore}`
 											: 'No best score yet'
 									}
 								>
-									{best ? best.finalScore.toLocaleString() : '—'}
+									{bestLoading
+										? '…'
+										: bestScore !== null
+											? bestScore.toLocaleString()
+											: '—'}
 								</Text>
 							</div>
 						</div>
 					</Paper>
+					<AccountAuthCard />
+					<InstallAppHomeSection />
 				</div>
 
 				<div className="home-screen__actions">

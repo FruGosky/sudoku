@@ -7,9 +7,10 @@ import {
 } from '@/constants/gameLabels';
 import { usePlayerName } from '@/player/playerName';
 import type { Difficulty, GameVariant } from '@/types/game.types';
+import { useAuth } from '@/cloud/auth/useAuth';
+import { useGlobalLeaderboard } from '@/cloud/hooks/useGlobalLeaderboard';
 import {
 	filterLeaderboardEntries,
-	leaderboard,
 	sortLeaderboardEntries,
 	type LeaderboardEntry,
 	type LeaderboardFilter,
@@ -43,6 +44,8 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 
 export function LeaderboardModal({ opened, onClose }: Props) {
 	const playerName = usePlayerName();
+	const { user } = useAuth();
+	const { entries: sourceEntries, isGlobal } = useGlobalLeaderboard(opened);
 	const [modeFilter, setModeFilter] = useState<GameVariant | 'all'>('all');
 	const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
 
@@ -53,9 +56,9 @@ export function LeaderboardModal({ opened, onClose }: Props) {
 			difficulty: diffFilter,
 		};
 		return sortLeaderboardEntries(
-			filterLeaderboardEntries(leaderboard.list(), filter),
+			filterLeaderboardEntries(sourceEntries, filter),
 		);
-	}, [opened, modeFilter, diffFilter]);
+	}, [opened, modeFilter, diffFilter, sourceEntries]);
 
 	return (
 		<Modal
@@ -67,6 +70,11 @@ export function LeaderboardModal({ opened, onClose }: Props) {
 			removeScrollProps={{ allowPinchZoom: true }}
 		>
 			<Stack gap="md" className="leaderboard-modal">
+				{!isGlobal ? (
+					<Text size="sm" c="dimmed">
+						This device only — sign in for global scores.
+					</Text>
+				) : null}
 				<Stack gap={6} className="leaderboard-modal__filter">
 					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
 						Mode
@@ -130,8 +138,8 @@ export function LeaderboardModal({ opened, onClose }: Props) {
 							<Table.Tbody>
 								{rows.map((entry: LeaderboardEntry, index: number) => {
 									const isYou =
-										playerName !== null &&
-										entry.playerName === playerName;
+										(user !== null && entry.userId === user.id) ||
+										(playerName !== null && entry.playerName === playerName);
 									const showMode =
 										modeFilter === 'all' || diffFilter === 'all';
 									const modeCell =

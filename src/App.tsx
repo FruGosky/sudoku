@@ -2,15 +2,15 @@ import { GameToolbar } from '@components/GameToolbar';
 import { HomeScreen } from '@components/HomeScreen';
 import { KeyboardHints } from '@components/KeyboardHints';
 import { NumberPad } from '@components/NumberPad';
-import { InstallAppButton } from '@components/InstallAppButton';
 import { LeaderboardButton } from '@components/LeaderboardButton';
 import { SoundToggle } from '@components/SoundToggle';
+import { UserAccountMenu } from '@components/UserAccountMenu';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { LeaderboardModal } from '@modals/LeaderboardModal';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
-import { IconChevronLeft, IconMoon, IconSun } from '@icons/UiIcons';
+import { IconChevronLeft } from '@icons/UiIcons';
 import { APP_VERSION } from '@/constants/appVersion';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import {
@@ -22,31 +22,9 @@ import {
 	Title,
 	Tooltip,
 	UnstyledButton,
-	useMantineColorScheme,
 } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import './App.css';
-
-function ThemeToggle() {
-	const { colorScheme, toggleColorScheme } = useMantineColorScheme();
-	const isDark = colorScheme === 'dark';
-
-	return (
-		<Tooltip
-			label={isDark ? 'Light mode' : 'Dark mode'}
-			withArrow
-		>
-			<ActionIcon
-				variant="light"
-				size="lg"
-				onClick={() => toggleColorScheme()}
-				aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-			>
-				{isDark ? <IconSun /> : <IconMoon />}
-			</ActionIcon>
-		</Tooltip>
-	);
-}
 
 export default function App() {
 	const bootstrap = useSudokuStore((s) => s.bootstrap);
@@ -153,12 +131,13 @@ export default function App() {
 							)}
 						</Group>
 						<Group gap="xs">
-							<InstallAppButton />
 							<LeaderboardButton
 								onOpen={() => setLeaderboardOpen(true)}
 							/>
 							<SoundToggle />
-							<ThemeToggle />
+							<UserAccountMenu
+								onEditUsername={() => setEditPlayerName(true)}
+							/>
 						</Group>
 					</Group>
 					{onHome ? <div className="app-chrome__divider" aria-hidden /> : null}

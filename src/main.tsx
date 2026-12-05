@@ -1,3 +1,4 @@
+import { AuthProvider } from '@/cloud/auth/AuthProvider';
 import { AppMantineProvider } from '@providers/AppMantineProvider';
 import { ShortcutsProvider } from '@providers/ShortcutsProvider';
 import '@mantine/core/styles.css';
@@ -13,9 +14,11 @@ if (root) {
 	createRoot(root).render(
 		<StrictMode>
 			<AppMantineProvider>
-				<ShortcutsProvider>
-					<App />
-				</ShortcutsProvider>
+				<AuthProvider>
+					<ShortcutsProvider>
+						<App />
+					</ShortcutsProvider>
+				</AuthProvider>
 			</AppMantineProvider>
 		</StrictMode>,
 	);

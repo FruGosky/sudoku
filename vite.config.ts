@@ -122,6 +122,7 @@ export default defineConfig({
 			'@leaderboard': path.resolve(rootDir, './src/leaderboard'),
 			'@matchHistory': path.resolve(rootDir, './src/matchHistory'),
 			'@utils': path.resolve(rootDir, './src/utils'),
+			'@cloud': path.resolve(rootDir, './src/cloud'),
 		},
 	},
 });

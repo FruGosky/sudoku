@@ -1,3 +1,5 @@
+import { useAuth } from '@/cloud/auth/useAuth';
+import { useSyncStatus } from '@/cloud/hooks/useSyncStatus';
 import { ElapsedTimeStat } from '@components/ElapsedTimeStat';
 import { formatGameModeLine } from '@/constants/gameLabels';
 import { useSudokuStore } from '@stores/useSudokuStore';
@@ -15,6 +17,8 @@ export function GameWonModal() {
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 	const lastWinScore = useSudokuStore((s) => s.lastWinScore);
+	const { configured, user } = useAuth();
+	const { pendingCount, syncing } = useSyncStatus();
 
 	useEffect(() => {
 		if (!opened) return;
@@ -110,8 +114,12 @@ export function GameWonModal() {
 							lastWinScore.personalBestImproved ? (
 								<Text size="sm" fw={600} c="teal">
 									{lastWinScore.beatPreviousBy === null
-										? 'First score for this mode — saved to leaderboard'
-										: 'New personal best — saved to leaderboard'}
+										? user
+											? 'First score for this mode — saved locally and to global board'
+											: 'First score for this mode — saved to leaderboard'
+										: user
+											? 'New personal best — saved locally and to global board'
+											: 'New personal best — saved to leaderboard'}
 								</Text>
 							) : (
 								<Text size="sm" c="dimmed" ta="center">
@@ -121,11 +129,22 @@ export function GameWonModal() {
 									{formatScorePoints(lastWinScore.finalScore)})
 								</Text>
 							)
+						) : configured && user ? (
+							<Text size="sm" c="dimmed" ta="center">
+								Set your player name to save this device’s local leaderboard.
+							</Text>
 						) : (
 							<Text size="sm" c="dimmed" ta="center">
-								Set your player name to save scores to the leaderboard.
+								Set your player name or sign in to save scores.
 							</Text>
 						)}
+						{user && (syncing || pendingCount > 0) ? (
+							<Text size="xs" c="dimmed" ta="center">
+								{syncing
+									? 'Syncing with cloud…'
+									: `${pendingCount} update(s) queued — will sync when online`}
+							</Text>
+						) : null}
 					</Stack>
 				) : null}
 					<ElapsedTimeStat />

@@ -28,7 +28,7 @@ npm run preview          # GitHub-style URL: http://localhost:4173/sudoku/
 
 ## Publish (share a link)
 
-For a **static** game like this, **GitHub Pages** is the better default (free CDN, no server). **Railway** is for backends and APIs; use it later if you add accounts or multiplayer. See [docs/GAME.md — Publishing](docs/GAME.md#publishing-share-a-link).
+**GitHub Pages** hosts the static PWA. **Supabase** (optional) powers Google sign-in, global leaderboard, and synced match history — see [docs/SUPABASE.md](docs/SUPABASE.md). Without Supabase env vars, play stays offline-only on the device. See [docs/GAME.md — Publishing](docs/GAME.md#publishing-share-a-link).
 
 Push to GitHub, enable **Pages → GitHub Actions**, then open `https://<user>.github.io/<repo>/`.
 
@@ -64,6 +64,16 @@ Requires a production build (`npm run build` or `npm run build:gh-pages`). See [
 - [`src/engine/`](src/engine/) — pure puzzle logic (no React)
 - [`src/stores/useSudokuStore.ts`](src/stores/useSudokuStore.ts) — game orchestration
 - [`src/persistence/`](src/persistence/) — `GamePersistencePort` (localStorage today)
+- [`src/cloud/`](src/cloud/) — Supabase auth + sync (hybrid with local leaderboard/history)
+- [`supabase/migrations/`](supabase/migrations/) — Postgres schema + RLS
+
+### Global scoreboard (Supabase)
+
+1. Create a Supabase project and run the SQL migration.
+2. Enable Google OAuth ([docs/SUPABASE.md](docs/SUPABASE.md)).
+3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` (dev) and GitHub Actions secrets (prod).
+
+In-progress saves remain **local only** (`GamePersistencePort`).
 
 ## Future extension points
 
@@ -76,7 +86,7 @@ Requires a production build (`npm run build` or `npm run build:gh-pages`). See [
 
 No game logic changes required.
 
-### Cloud save
+### Cloud in-progress save
 
 Implement `GamePersistencePort` in [`src/persistence/`](src/persistence/) with your API and swap the export in [`src/persistence/index.ts`](src/persistence/index.ts).
 

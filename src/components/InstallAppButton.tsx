@@ -1,67 +1,28 @@
-import { isStandaloneDisplay } from '@utils/isStandaloneDisplay';
+import { usePwaInstall } from '@/pwa/usePwaInstall';
 import { ActionIcon, Tooltip } from '@mantine/core';
-import { useEffect, useState } from 'react';
-
-type BeforeInstallPromptEvent = Event & {
-	prompt: () => Promise<void>;
-	userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-};
-
-function isIos(): boolean {
-	return (
-		/iPad|iPhone|iPod/.test(navigator.userAgent) &&
-		!(window as Window & { MSStream?: unknown }).MSStream
-	);
-}
 
 export function InstallAppButton() {
-	const [deferred, setDeferred] =
-		useState<BeforeInstallPromptEvent | null>(null);
-	const [hidden, setHidden] = useState(true);
+	const { showInstallOffer, canPromptInstall, promptInstall } = usePwaInstall();
 
-	useEffect(() => {
-		if (isStandaloneDisplay()) {
-			setHidden(true);
-			return;
-		}
+	if (!showInstallOffer) return null;
 
-		const onBip = (event: Event) => {
-			event.preventDefault();
-			setDeferred(event as BeforeInstallPromptEvent);
-			setHidden(false);
-		};
-
-		window.addEventListener('beforeinstallprompt', onBip);
-		// iOS: no beforeinstallprompt — offer hint if mobile Safari
-		if (isIos() && !isStandaloneDisplay()) setHidden(false);
-
-		return () => window.removeEventListener('beforeinstallprompt', onBip);
-	}, []);
-
-	if (hidden && !deferred && !isIos()) return null;
-	if (isStandaloneDisplay()) return null;
-
-	const iosLabel =
-		'Install: tap Share, then “Add to Home Screen”';
-	const chromeLabel = deferred
+	const iosLabel = 'Install: tap Share, then “Add to Home Screen”';
+	const chromeLabel = canPromptInstall
 		? 'Install app on this device'
 		: 'Install available in browser menu';
 
 	const handleClick = async () => {
-		if (!deferred) return;
-		await deferred.prompt();
-		await deferred.userChoice;
-		setDeferred(null);
-		setHidden(true);
+		if (!canPromptInstall) return;
+		await promptInstall();
 	};
 
 	return (
-		<Tooltip label={deferred ? chromeLabel : iosLabel} withArrow multiline w={220}>
+		<Tooltip label={canPromptInstall ? chromeLabel : iosLabel} withArrow multiline w={220}>
 			<ActionIcon
 				variant="light"
 				size="lg"
 				onClick={handleClick}
-				disabled={!deferred}
+				disabled={!canPromptInstall}
 				aria-label="Install Sudoku app"
 				className="install-app-button"
 			>

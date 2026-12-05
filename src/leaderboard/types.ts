@@ -2,6 +2,8 @@ import type { Difficulty, GameVariant } from '@/types/game.types';
 
 export type LeaderboardEntry = {
 	id: string;
+	/** Set for global (cloud) rows — used to highlight the signed-in user. */
+	userId?: string;
 	playerName: string;
 	gameVariant: GameVariant;
 	difficulty: Difficulty;

@@ -18,6 +18,7 @@ import {
 	buildMatchScoreSnapshot,
 	type MatchScoreSnapshot,
 } from '@scoring/matchScoreSnapshot';
+import { getLeaderboardSaveName } from '@/player/leaderboardSaveName';
 import { getPlayerName } from '@/player/playerName';
 import { displayElapsedMs, freezeTimer } from '@utils/formatElapsed';
 import { create } from 'zustand';
@@ -391,7 +392,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			const elapsedMs = timerUpdate?.timerElapsedMs ?? 0;
 			const solvedCount = countUserSolves(result.cells);
 			const breakdown = computeScore(solvedCount, elapsedMs);
-			const playerName = getPlayerName();
+			const playerName = getLeaderboardSaveName() ?? getPlayerName();
 			recordFinishedMatch({
 				playerName,
 				gameVariant: state.gameVariant,
@@ -410,9 +411,10 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				storedBestScore: null,
 				beatPreviousBy: null,
 			};
-			if (playerName) {
+			const saveName = getLeaderboardSaveName();
+			if (saveName) {
 				const upsert = leaderboard.upsertPersonalBest({
-					playerName,
+					playerName: saveName,
 					gameVariant: state.gameVariant,
 					difficulty: state.difficulty,
 					finalScore: breakdown.finalScore,

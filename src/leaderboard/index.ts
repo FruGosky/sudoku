@@ -1,3 +1,4 @@
+import { hybridLeaderboardAdapter } from '@leaderboard/hybridAdapter';
 import { localStorageLeaderboardAdapter } from '@leaderboard/localStorageAdapter';
 
 export type {
@@ -10,5 +11,4 @@ export type {
 export { filterLeaderboardEntries, sortLeaderboardEntries } from '@leaderboard/filterEntries';
 export { localStorageLeaderboardAdapter };
 
-/** Swap for an API-backed adapter later. */
-export const leaderboard = localStorageLeaderboardAdapter;
+export const leaderboard = hybridLeaderboardAdapter;

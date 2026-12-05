@@ -30,7 +30,8 @@
 			"@scoring/*": ["./src/scoring/*"],
 			"@leaderboard/*": ["./src/leaderboard/*"],
 			"@matchHistory/*": ["./src/matchHistory/*"],
-			"@utils/*": ["./src/utils/*"]
+			"@utils/*": ["./src/utils/*"],
+			"@cloud/*": ["./src/cloud/*"]
 		}
 	},
 	"include": ["src"]

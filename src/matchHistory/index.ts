@@ -1,3 +1,4 @@
+import { hybridMatchHistoryAdapter } from '@matchHistory/hybridAdapter';
 import { localStorageMatchHistoryAdapter } from '@matchHistory/localStorageAdapter';
 
 export type {
@@ -9,5 +10,4 @@ export type {
 export { localStorageMatchHistoryAdapter };
 export { sortMatchHistoryEntries } from '@matchHistory/sortEntries';
 
-/** Replace with an API-backed adapter when the server history endpoint ships. */
-export const matchHistory = localStorageMatchHistoryAdapter;
+export const matchHistory = hybridMatchHistoryAdapter;

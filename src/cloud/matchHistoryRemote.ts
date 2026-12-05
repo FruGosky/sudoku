@@ -1,0 +1,81 @@
+import { getSupabase } from '@/cloud/supabaseClient';
+import type {
+	AppendMatchInput,
+	MatchHistoryEntry,
+} from '@matchHistory/types';
+import type { MatchScoreSnapshot } from '@scoring/matchScoreSnapshot';
+
+type MatchHistoryRow = {
+	id: string;
+	client_id: string | null;
+	player_name: string | null;
+	game_variant: MatchHistoryEntry['gameVariant'];
+	difficulty: MatchHistoryEntry['difficulty'];
+	outcome: MatchHistoryEntry['outcome'];
+	elapsed_ms: number;
+	solved_count: number;
+	score: MatchScoreSnapshot | null;
+	finished_at: string;
+};
+
+function rowToEntry(row: MatchHistoryRow): MatchHistoryEntry {
+	return {
+		id: row.client_id ?? row.id,
+		playerName: row.player_name,
+		gameVariant: row.game_variant,
+		difficulty: row.difficulty,
+		outcome: row.outcome,
+		elapsedMs: Number(row.elapsed_ms),
+		solvedCount: row.solved_count,
+		score: row.score,
+		finishedAt: row.finished_at,
+	};
+}
+
+export async function fetchRemoteMatchHistory(): Promise<MatchHistoryEntry[]> {
+	const supabase = getSupabase();
+	if (!supabase) return [];
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) return [];
+
+	const { data, error } = await supabase
+		.from('match_history')
+		.select(
+			'id, client_id, player_name, game_variant, difficulty, outcome, elapsed_ms, solved_count, score, finished_at',
+		)
+		.eq('user_id', user.id)
+		.order('finished_at', { ascending: false });
+
+	if (error || !data) return [];
+	return (data as MatchHistoryRow[]).map(rowToEntry);
+}
+
+export async function insertRemoteMatch(
+	input: AppendMatchInput,
+	clientId: string,
+): Promise<boolean> {
+	const supabase = getSupabase();
+	if (!supabase) return false;
+	const {
+		data: { user },
+	} = await supabase.auth.getUser();
+	if (!user) return false;
+
+	const { error } = await supabase.from('match_history').insert({
+		user_id: user.id,
+		client_id: clientId,
+		player_name: input.playerName,
+		game_variant: input.gameVariant,
+		difficulty: input.difficulty,
+		outcome: input.outcome,
+		elapsed_ms: input.elapsedMs,
+		solved_count: input.solvedCount,
+		score: input.score,
+		finished_at: input.finishedAt ?? new Date().toISOString(),
+	});
+
+	if (error?.code === '23505') return true;
+	return !error;
+}

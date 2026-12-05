@@ -53,3 +53,8 @@ export const localStorageMatchHistoryAdapter: MatchHistoryPort = {
 		localStorage.removeItem(STORAGE_KEY);
 	},
 };
+
+/** Merge remote + local without re-issuing ids. */
+export function replaceMatchHistoryEntries(entries: MatchHistoryEntry[]): void {
+	writeAll(sortMatchHistoryEntries(entries));
+}

@@ -1,0 +1,69 @@
+import { fetchMyProfile, type ProfileRow } from '@/cloud/profiles';
+import { getAuthSnapshot, subscribeAuth } from '@/cloud/auth/session';
+import { isSupabaseConfigured } from '@/cloud/env';
+import { setPlayerName } from '@/player/playerName';
+
+let cached: ProfileRow | null = null;
+const listeners = new Set<() => void>();
+
+function notify(): void {
+	for (const listener of listeners) listener();
+}
+
+export function getAccountProfile(): ProfileRow | null {
+	return cached;
+}
+
+export function accountNeedsUsername(): boolean {
+	return cached !== null && !cached.username_chosen;
+}
+
+export function subscribeAccountProfile(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+export function patchAccountProfile(profile: ProfileRow): void {
+	cached = profile;
+	if (profile.username_chosen) {
+		setPlayerName(profile.display_name);
+	}
+	notify();
+}
+
+export function clearAccountProfile(): void {
+	cached = null;
+	notify();
+}
+
+export async function refreshAccountProfile(): Promise<ProfileRow | null> {
+	if (!isSupabaseConfigured()) {
+		clearAccountProfile();
+		return null;
+	}
+	const { user } = getAuthSnapshot();
+	if (!user) {
+		clearAccountProfile();
+		return null;
+	}
+	const profile = await fetchMyProfile();
+	if (!profile) {
+		clearAccountProfile();
+		return null;
+	}
+	patchAccountProfile(profile);
+	return profile;
+}
+
+export function ensureProfileSubscription(): void {
+	subscribeAuth(() => {
+		const { user } = getAuthSnapshot();
+		if (!user) clearAccountProfile();
+	});
+}
+
+/** Test helper */
+export function resetAccountProfileForTests(): void {
+	cached = null;
+	listeners.clear();
+}

@@ -30,19 +30,17 @@ npm run preview      # serve dist locally
 
 ## Publishing (share a link)
 
-### GitHub Pages vs Railway
+### GitHub Pages + Supabase
 
-| | **GitHub Pages** | **Railway** |
-|--|------------------|-------------|
-| **Best for** | Static sites (this game) | APIs, databases, servers |
-| **Cost** | Free for public repos | Free tier limited; paid for always-on |
-| **Setup** | Build `dist`, upload static files | Deploy app process or static |
-| **Backend** | None needed | Useful if you add one later |
-| **This project** | **Recommended** | Overkill until you add a server |
+| | **GitHub Pages** | **Supabase** |
+|--|------------------|--------------|
+| **Hosts** | Static PWA (`dist/`) | Auth, Postgres, RLS |
+| **Cost** | Free for public repos | Free tier often enough at hobby scale |
+| **This project** | **Frontend** | **Optional** global scoreboard + history sync |
 
-The game is a **static** Vite build: HTML + JS + CSS. No server logic required. GitHub Pages serves it from a CDN; share `https://<user>.github.io/<repo>/`.
+The game is a **static** Vite build served from a CDN. Puzzle generation and in-progress saves stay on the device. When `VITE_SUPABASE_*` env vars are set, signed-in players sync scores and match history — see [SUPABASE.md](SUPABASE.md).
 
-**Railway** fits when you host Node/Python, Postgres, multiplayer, accounts, etc. You *can* serve `dist` there, but Pages is simpler and free for sharing.
+**Railway** (or any Node host) is an alternative if you later want a custom API in-repo; v1 uses the Supabase client + SQL migration in [`supabase/migrations/`](../supabase/migrations/).
 
 ### Deploy to GitHub Pages
 

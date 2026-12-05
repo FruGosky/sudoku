@@ -1,0 +1,80 @@
+# Supabase backend (global scoreboard + history sync)
+
+The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **RLS**.
+
+## 1. Create project
+
+1. [supabase.com](https://supabase.com) → New project.
+2. **SQL Editor** → run migrations in order:
+   - [`20251205120000_initial_backend.sql`](../supabase/migrations/20251205120000_initial_backend.sql)
+   - [`20251205130000_profile_username_chosen.sql`](../supabase/migrations/20251205130000_profile_username_chosen.sql) (custom username; run even if you already applied the first file)
+
+## 2. Google OAuth
+
+### Google Cloud Console
+
+1. APIs & Services → **Credentials** → Create **OAuth client ID** (Web application).
+2. **Authorized JavaScript origins**
+   - `http://localhost:5173` (Vite dev)
+   - `https://<user>.github.io` (if needed)
+   - Your exact Pages URL, e.g. `https://<user>.github.io`
+3. **Authorized redirect URIs**
+   - Supabase callback from **Authentication → Providers → Google**, e.g.  
+     `https://<PROJECT_REF>.supabase.co/auth/v1/callback`
+
+### Supabase dashboard
+
+1. **Authentication → Providers → Google** → Enable, paste Client ID + Secret.
+2. **Authentication → URL configuration**
+   - **Site URL**: production game URL, e.g. `https://<user>.github.io/sudoku/`
+   - **Redirect URLs** (allow list):
+     - `http://localhost:5173/**`
+     - `https://<user>.github.io/sudoku/**`
+
+## 3. App env vars
+
+| Variable | Where |
+|----------|--------|
+| `VITE_SUPABASE_URL` | Project **Settings → API → Project URL** |
+| `VITE_SUPABASE_ANON_KEY` | **Settings → API → anon public** |
+
+Local: copy [`.env.example`](../.env.example) → `.env.local`.
+
+Production: GitHub repo **Settings → Secrets → Actions**:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+The Pages workflow passes these into `npm run build:gh-pages`.
+
+## 4. Verify
+
+1. `npm run dev` with `.env.local` set.
+2. Home → **Sign in with Google**.
+3. Win a puzzle → row on global **Leaderboard** when signed in.
+4. **Match history** merges after sign-in; new games sync online.
+
+If env vars are missing, the game runs **offline-only** (same as before).
+
+## Reset test data
+
+Supabase **SQL Editor** → run [`supabase/scripts/wipe_test_data.sql`](../supabase/scripts/wipe_test_data.sql).
+
+That script also adds `username_chosen` if you skipped the second migration. It clears leaderboard + match history and resets profile names so you can pick a custom username again. Your Google sign-in stays.
+
+Then in the browser (same site you play on):
+
+1. Sign out in the game (optional but clean).
+2. Clear **local** scores so the device does not show old names: DevTools → Application → Local Storage → remove keys starting with `sudoku.` (or “Clear site data” for localhost / your Pages URL).
+3. Sign in again → **Choose your username** → play a new win so the global board has rows under the new name.
+
+The global leaderboard shows `profiles.display_name` (your custom username), not your Google name.
+
+To remove **all** accounts too, uncomment `delete from auth.users;` at the bottom of the wipe script.
+
+## Schema overview
+
+- `profiles` — display name (1:1 with `auth.users`)
+- `leaderboard_entries` — one personal best per user × mode × difficulty
+- `match_history` — per-user log; `client_id` dedupes device uploads
+- RPC `upsert_leaderboard_entry` — same tie-break as the client

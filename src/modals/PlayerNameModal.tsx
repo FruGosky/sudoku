@@ -1,3 +1,8 @@
+import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
+import { useAuth } from '@/cloud/auth/useAuth';
+import { patchAccountProfile } from '@/cloud/profileStore';
+import { cloudSync } from '@/cloud/sync/cloudSync';
+import { saveAccountUsername } from '@/cloud/profiles';
 import {
 	normalizePlayerName,
 	PLAYER_NAME_MAX_LENGTH,
@@ -15,26 +20,33 @@ type Props = {
 
 export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 	const storedName = usePlayerName();
+	const { user } = useAuth();
+	const { profile, needsUsername } = useAccountProfile();
 	const gameModal = useSudokuStore((s) => s.openedModal);
-	const isFirstSetup = storedName === null;
+	const isFirstSetup = storedName === null && !needsUsername;
 	const gateClear = gameModal === null;
-	const opened = (isFirstSetup && gateClear) || editOpen;
+	const accountSetup = needsUsername && gateClear && !editOpen;
+	const opened = (isFirstSetup && gateClear) || editOpen || accountSetup;
 
 	const [draft, setDraft] = useState('');
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!opened) return;
-		setDraft(storedName ?? '');
+		setDraft(
+			profile?.username_chosen
+				? profile.display_name
+				: (storedName ?? ''),
+		);
 		setError(null);
-	}, [opened, storedName]);
+	}, [opened, storedName, profile?.display_name, profile?.username_chosen]);
 
 	function handleClose(): void {
-		if (isFirstSetup && !editOpen) return;
+		if ((isFirstSetup && !editOpen) || accountSetup) return;
 		onEditClose();
 	}
 
-	function handleSave(): void {
+	async function handleSave(): Promise<void> {
 		const normalized = normalizePlayerName(draft);
 		if (!normalized) {
 			setError(
@@ -42,7 +54,17 @@ export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 			);
 			return;
 		}
-		setPlayerName(draft);
+		if (user) {
+			const saved = await saveAccountUsername(draft);
+			if (!saved) {
+				setError('Could not save username. Try again.');
+				return;
+			}
+			patchAccountProfile(saved);
+			void cloudSync.refreshGlobalLeaderboard();
+		} else {
+			setPlayerName(draft);
+		}
 		onEditClose();
 	}
 
@@ -54,23 +76,29 @@ export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 			centered
 			padding="lg"
 			withCloseButton={false}
-			closeOnClickOutside={!isFirstSetup || editOpen}
-			closeOnEscape={!isFirstSetup || editOpen}
+			closeOnClickOutside={(!isFirstSetup && !accountSetup) || editOpen}
+			closeOnEscape={(!isFirstSetup && !accountSetup) || editOpen}
 		>
 			<Stack gap="md" className="player-name-modal">
 				<Stack gap={4}>
 					<Title order={3}>
-						{isFirstSetup && !editOpen ? 'Choose your name' : 'Change name'}
+						{accountSetup
+							? 'Choose your username'
+							: isFirstSetup && !editOpen
+								? 'Choose your name'
+								: 'Change name'}
 					</Title>
 					<Text size="sm" c="dimmed">
-						{isFirstSetup && !editOpen
-							? 'This name will appear on the leaderboard when you save a score.'
-							: 'Up to 20 characters. Everyone will see this on the leaderboard.'}
+						{accountSetup
+							? 'This is your public name on the global scoreboard — not your Google name.'
+							: isFirstSetup && !editOpen
+								? 'This name will appear on the leaderboard when you save a score.'
+								: 'Up to 20 characters. Everyone will see this on the leaderboard.'}
 					</Text>
 				</Stack>
 				<TextInput
-					label="Player name"
-					placeholder="Your name"
+					label={user ? 'Username' : 'Player name'}
+					placeholder={user ? 'Pick a username' : 'Your name'}
 					value={draft}
 					onChange={(e) => {
 						setDraft(e.currentTarget.value);
@@ -84,8 +112,10 @@ export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 					autoFocus
 					data-autofocus
 				/>
-				<Button onClick={handleSave} fullWidth>
-					{isFirstSetup && !editOpen ? 'Continue' : 'Save name'}
+				<Button onClick={() => void handleSave()} fullWidth>
+					{accountSetup || (isFirstSetup && !editOpen)
+						? 'Save username'
+						: 'Save name'}
 				</Button>
 			</Stack>
 		</Modal>
