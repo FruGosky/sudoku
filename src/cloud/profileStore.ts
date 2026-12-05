@@ -1,3 +1,4 @@
+import { syncGoogleAvatarUrlIfNeeded } from '@/cloud/avatar/syncGoogleAvatarUrl';
 import { fetchMyProfile, type ProfileRow } from '@/cloud/profiles';
 import { getAuthSnapshot, subscribeAuth } from '@/cloud/auth/session';
 import { isSupabaseConfigured } from '@/cloud/env';
@@ -46,11 +47,12 @@ export async function refreshAccountProfile(): Promise<ProfileRow | null> {
 		clearAccountProfile();
 		return null;
 	}
-	const profile = await fetchMyProfile();
+	let profile = await fetchMyProfile();
 	if (!profile) {
 		clearAccountProfile();
 		return null;
 	}
+	profile = await syncGoogleAvatarUrlIfNeeded(user, profile);
 	patchAccountProfile(profile);
 	return profile;
 }

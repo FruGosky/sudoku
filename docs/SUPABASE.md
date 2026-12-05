@@ -13,6 +13,7 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
    - [`20251205220000_admin_profile_edit.sql`](../supabase/migrations/20251205220000_admin_profile_edit.sql) (admins can edit any profile + avatar in Storage)
    - [`20251205230000_admin_emails_manage.sql`](../supabase/migrations/20251205230000_admin_emails_manage.sql) (admins can list/add/remove `app_admin_emails` from the in-game **Admins** page)
    - [`20251205240000_admin_self_bootstrap_insert.sql`](../supabase/migrations/20251205240000_admin_self_bootstrap_insert.sql) (optional: first sign-in seeds empty `app_admin_emails`)
+   - [`20251206000000_profile_google_avatar_url_sync.sql`](../supabase/migrations/20251206000000_profile_google_avatar_url_sync.sql) (persist Google avatar URL on `profiles` for other viewers)
 
 **Admin model**
 
