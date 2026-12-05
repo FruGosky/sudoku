@@ -1,6 +1,7 @@
 import { GameToolbar } from '@components/GameToolbar';
 import { KeyboardHints } from '@components/KeyboardHints';
 import { NumberPad } from '@components/NumberPad';
+import { InstallAppButton } from '@components/InstallAppButton';
 import { SoundToggle } from '@components/SoundToggle';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
@@ -76,6 +77,7 @@ export default function App() {
 					<Group justify="space-between" align="center">
 						<Title order={2}>Sudoku</Title>
 						<Group gap="xs">
+							<InstallAppButton />
 							<SoundToggle />
 							<ThemeToggle />
 						</Group>

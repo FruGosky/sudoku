@@ -63,6 +63,36 @@ If the repo has a **different name**, set `VITE_BASE_PATH=/<repo-name>/` when bu
 - `npm run build && npm run preview` on your machine + tunnel (ngrok, etc.)
 - Zip `dist/` and host on any static host (Cloudflare Pages, Netlify — same idea as Pages)
 
+### PWA (installable app)
+
+This project ships as a **Progressive Web App** via [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/). No native wrapper is required for install-from-browser.
+
+**What’s included**
+
+- Web app manifest (`name`, icons 192/512, `standalone`, theme colors)
+- Service worker (precache of JS/CSS/HTML; offline shell after first visit)
+- `navigateFallback` scoped to `VITE_BASE_PATH` (works on GitHub Project Pages subpaths)
+- Header **install** control (`InstallAppButton`) when the browser fires `beforeinstallprompt`
+- Icons generated at build time from `public/pwa-icon.svg` (`npm run generate-pwa-icons`)
+
+**Verify locally**
+
+```bash
+npm run build
+npm run preview          # http://localhost:4173/
+
+npm run build:gh-pages
+npm run preview            # detects /sudoku/ base → http://localhost:4173/sudoku/
+```
+
+Do **not** open `http://localhost:4173/` after a **gh-pages** build — assets live under `/sudoku/`. `npm run preview` reads `dist/index.html` and sets the matching base automatically.
+
+Open DevTools → **Application** → Manifest / Service workers. Use Lighthouse “Progressive Web App” if you want a checklist.
+
+**Mobile stores later**
+
+The same `dist/` folder can be wrapped with **Capacitor** for Google Play / App Store when you’re ready; PWA remains the default distribution path until then.
+
 ---
 
 ## Game modes

@@ -1,6 +1,6 @@
 # Sudoku
 
-Cross-platform sudoku (browser + installable PWA) built with React, Vite, TypeScript, and Mantine.
+Cross-platform sudoku (browser + **installable PWA**) built with React, Vite, TypeScript, and Mantine. Play in the browser or **Install** from the header (Android/desktop Chrome); on iPhone use **Share → Add to Home Screen**.
 
 **Full reference:** [docs/GAME.md](docs/GAME.md) (rules, controls, architecture, publishing).
 
@@ -13,7 +13,10 @@ npm run dev
 
 ```bash
 npm run build
-npm run preview
+npm run preview          # http://localhost:4173/
+
+npm run build:gh-pages
+npm run preview          # GitHub-style URL: http://localhost:4173/sudoku/
 ```
 
 ## Publish (share a link)
@@ -21,6 +24,18 @@ npm run preview
 For a **static** game like this, **GitHub Pages** is the better default (free CDN, no server). **Railway** is for backends and APIs; use it later if you add accounts or multiplayer. See [docs/GAME.md — Publishing](docs/GAME.md#publishing-share-a-link).
 
 Push to GitHub, enable **Pages → GitHub Actions**, then open `https://<user>.github.io/<repo>/`.
+
+### Install as an app (PWA)
+
+After deploy, open the site on **HTTPS** (GitHub Pages qualifies). The service worker caches the app shell so puzzles work **offline** once loaded.
+
+| Platform | How to install |
+|----------|----------------|
+| **Android / Chrome** | Tap **↓** in the header when offered, or browser menu → *Install app* |
+| **iPhone / iPad** | Safari → **Share** → **Add to Home Screen** |
+| **Desktop Chrome** | Install icon in the address bar or header ↓ |
+
+Requires a production build (`npm run build` or `npm run build:gh-pages`). See [docs/GAME.md — PWA](docs/GAME.md#pwa-installable-app).
 
 ## Controls
 

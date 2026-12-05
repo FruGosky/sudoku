@@ -4,7 +4,10 @@ import '@mantine/core/styles.css';
 import { ColorSchemeScript } from '@mantine/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerPwaServiceWorker } from '@/pwa/registerPwa';
 import App from './App';
+
+registerPwaServiceWorker();
 
 const root = document.getElementById('root');
 if (root) {
