@@ -1,3 +1,4 @@
+import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getSupabase } from '@/cloud/supabaseClient';
 import type {
 	AppendMatchInput,
@@ -35,17 +36,15 @@ function rowToEntry(row: MatchHistoryRow): MatchHistoryEntry {
 export async function fetchRemoteMatchHistory(): Promise<MatchHistoryEntry[]> {
 	const supabase = getSupabase();
 	if (!supabase) return [];
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return [];
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return [];
 
 	const { data, error } = await supabase
 		.from('match_history')
 		.select(
 			'id, client_id, player_name, game_variant, difficulty, outcome, elapsed_ms, solved_count, score, finished_at',
 		)
-		.eq('user_id', user.id)
+		.eq('user_id', userId)
 		.order('finished_at', { ascending: false });
 
 	if (error || !data) return [];
@@ -58,13 +57,11 @@ export async function insertRemoteMatch(
 ): Promise<boolean> {
 	const supabase = getSupabase();
 	if (!supabase) return false;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return false;
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return false;
 
 	const { error } = await supabase.from('match_history').insert({
-		user_id: user.id,
+		user_id: userId,
 		client_id: clientId,
 		player_name: input.playerName,
 		game_variant: input.gameVariant,

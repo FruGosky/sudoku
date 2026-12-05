@@ -1,4 +1,5 @@
 import { normalizeAvatarSource } from '@/cloud/avatar/profileAvatarSource';
+import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getSupabase } from '@/cloud/supabaseClient';
 import { normalizePlayerName } from '@/player/playerName';
 
@@ -85,18 +86,16 @@ export async function fetchPublicProfile(
 	return mapPublicProfile(data as Record<string, unknown>);
 }
 
-export async function fetchMyProfile(): Promise<ProfileRow | null> {
+export async function fetchMyProfile(userId?: string): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return null;
+	const id = userId ?? getAuthSnapshot().user?.id;
+	if (!id) return null;
 
 	const { data, error } = await supabase
 		.from('profiles')
 		.select(PROFILE_COLUMNS)
-		.eq('id', user.id)
+		.eq('id', id)
 		.maybeSingle();
 
 	if (error || !data) return null;
@@ -108,10 +107,8 @@ export async function updateMyDisplayName(raw: string): Promise<boolean> {
 	if (!normalized) return false;
 	const supabase = getSupabase();
 	if (!supabase) return false;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return false;
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return false;
 
 	const { data, error } = await supabase
 		.from('profiles')
@@ -120,7 +117,7 @@ export async function updateMyDisplayName(raw: string): Promise<boolean> {
 			username_chosen: true,
 			updated_at: new Date().toISOString(),
 		})
-		.eq('id', user.id)
+		.eq('id', userId)
 		.select(PROFILE_COLUMNS)
 		.maybeSingle();
 

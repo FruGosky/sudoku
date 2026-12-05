@@ -39,6 +39,7 @@ export function getPlayerName(): string | null {
 export function setPlayerName(raw: string): boolean {
 	const normalized = normalizePlayerName(raw);
 	if (!normalized) return false;
+	if (cachedName === normalized) return true;
 	cachedName = normalized;
 	try {
 		localStorage.setItem(STORAGE_KEY, normalized);

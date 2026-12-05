@@ -1,4 +1,4 @@
-import { fetchMyLeaderboardEntries } from '@/cloud/leaderboardRemote';
+import { refreshUserLeaderboardEntries } from '@/cloud/userLeaderboardEntriesStore';
 import { getAuthSnapshot } from '@/cloud/auth/session';
 import { isSupabaseConfigured } from '@/cloud/env';
 
@@ -34,7 +34,7 @@ export async function refreshAccountBestScore(): Promise<number | null> {
 		return null;
 	}
 
-	const entries = await fetchMyLeaderboardEntries();
+	const entries = await refreshUserLeaderboardEntries(user.id);
 	if (entries.length === 0) {
 		cachedBestScore = null;
 	} else {

@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from '@/cloud/env';
 import { setPlayerName } from '@/player/playerName';
 
 let cached: ProfileRow | null = null;
+let refreshInFlight: Promise<ProfileRow | null> | null = null;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -37,24 +38,39 @@ export function clearAccountProfile(): void {
 	notify();
 }
 
-export async function refreshAccountProfile(): Promise<ProfileRow | null> {
-	if (!isSupabaseConfigured()) {
-		clearAccountProfile();
-		return null;
+export async function refreshAccountProfile(options?: {
+	force?: boolean;
+}): Promise<ProfileRow | null> {
+	if (refreshInFlight) return refreshInFlight;
+
+	refreshInFlight = (async () => {
+		if (!isSupabaseConfigured()) {
+			clearAccountProfile();
+			return null;
+		}
+		const { user } = getAuthSnapshot();
+		if (!user) {
+			clearAccountProfile();
+			return null;
+		}
+		if (!options?.force && cached?.id === user.id) {
+			return cached;
+		}
+		let profile = await fetchMyProfile(user.id);
+		if (!profile) {
+			clearAccountProfile();
+			return null;
+		}
+		profile = await syncGoogleAvatarUrlIfNeeded(user, profile);
+		patchAccountProfile(profile);
+		return profile;
+	})();
+
+	try {
+		return await refreshInFlight;
+	} finally {
+		refreshInFlight = null;
 	}
-	const { user } = getAuthSnapshot();
-	if (!user) {
-		clearAccountProfile();
-		return null;
-	}
-	let profile = await fetchMyProfile();
-	if (!profile) {
-		clearAccountProfile();
-		return null;
-	}
-	profile = await syncGoogleAvatarUrlIfNeeded(user, profile);
-	patchAccountProfile(profile);
-	return profile;
 }
 
 export function ensureProfileSubscription(): void {
@@ -67,5 +83,6 @@ export function ensureProfileSubscription(): void {
 /** Test helper */
 export function resetAccountProfileForTests(): void {
 	cached = null;
+	refreshInFlight = null;
 	listeners.clear();
 }

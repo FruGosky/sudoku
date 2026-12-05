@@ -36,7 +36,7 @@ export function useGlobalLeaderboard(opened: boolean): {
 		return () => {
 			cancelled = true;
 		};
-	}, [opened, user]);
+	}, [opened, user?.id]);
 
 	return { entries, loading, isGlobal };
 }

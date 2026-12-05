@@ -1,7 +1,6 @@
 import { MatchHistoryTable } from '@components/MatchHistoryTable';
 import { matchHistory } from '@matchHistory/index';
 import { Modal, Stack } from '@mantine/core';
-import { useMemo } from 'react';
 
 type Props = {
 	opened: boolean;
@@ -9,10 +8,7 @@ type Props = {
 };
 
 export function MatchHistoryModal({ opened, onClose }: Props) {
-	const rows = useMemo(() => {
-		if (!opened) return [];
-		return matchHistory.list();
-	}, [opened]);
+	const rows = opened ? matchHistory.list() : [];
 
 	return (
 		<Modal

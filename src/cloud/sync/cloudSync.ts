@@ -12,6 +12,11 @@ import {
 	refreshAccountBestScore,
 } from '@/cloud/accountBestScore';
 import {
+	clearUserLeaderboardEntriesCache,
+	invalidateUserLeaderboardEntries,
+	refreshUserLeaderboardEntries,
+} from '@/cloud/userLeaderboardEntriesStore';
+import {
 	clearAccountProfile,
 	refreshAccountProfile,
 } from '@/cloud/profileStore';
@@ -38,6 +43,7 @@ import type { LeaderboardEntry } from '@leaderboard/types';
 import type { MatchHistoryEntry } from '@matchHistory/types';
 
 let authMergeDoneForUser: string | null = null;
+let authChangeInFlight: Promise<void> | null = null;
 
 function isOnline(): boolean {
 	return typeof navigator !== 'undefined' ? navigator.onLine : true;
@@ -81,8 +87,9 @@ function mergeKey(entry: MatchHistoryEntry): string {
 	return `${entry.finishedAt}|${entry.gameVariant}|${entry.difficulty}|${entry.outcome}`;
 }
 
-async function mergeLocalMatchHistoryWithRemote(): Promise<void> {
+async function mergeLocalMatchHistoryWithRemote(): Promise<Set<string>> {
 	const remote = await fetchRemoteMatchHistory();
+	const syncedClientIds = new Set(remote.map((entry) => entry.id));
 	const local = localStorageMatchHistoryAdapter.list();
 	const byKey = new Map<string, MatchHistoryEntry>();
 	for (const entry of [...remote, ...local]) {
@@ -90,59 +97,71 @@ async function mergeLocalMatchHistoryWithRemote(): Promise<void> {
 	}
 	const merged = sortMatchHistoryEntries([...byKey.values()]);
 	replaceMatchHistoryEntries(merged);
+	return syncedClientIds;
+}
+
+async function runOnAuthChange(): Promise<void> {
+	if (!isSupabaseConfigured()) return;
+	const { user, ready } = getAuthSnapshot();
+	if (!ready) return;
+
+	if (!user) {
+		authMergeDoneForUser = null;
+		patchSyncStatus({ pendingCount: pendingQueueSize() });
+		clearAccountProfile();
+		clearAccountBestScore();
+		clearUserLeaderboardEntriesCache();
+		return;
+	}
+
+	if (authMergeDoneForUser !== user.id) {
+		authMergeDoneForUser = user.id;
+		patchSyncStatus({ syncing: true, lastError: null });
+		try {
+			await refreshAccountProfile({ force: true });
+			if (isOnline()) {
+				await refreshUserLeaderboardEntries(user.id, { force: true });
+				const syncedClientIds = await mergeLocalMatchHistoryWithRemote();
+				const localOnly = localStorageMatchHistoryAdapter.list();
+				for (const entry of localOnly) {
+					if (syncedClientIds.has(entry.id)) continue;
+					await cloudSync.queueMatchSync(
+						{
+							playerName: entry.playerName,
+							gameVariant: entry.gameVariant,
+							difficulty: entry.difficulty,
+							outcome: entry.outcome,
+							elapsedMs: entry.elapsedMs,
+							solvedCount: entry.solvedCount,
+							score: entry.score,
+							finishedAt: entry.finishedAt,
+						},
+						entry.id,
+					);
+				}
+				await cloudSync.refreshGlobalLeaderboard();
+				await refreshAccountBestScore();
+			}
+		} catch (err) {
+			patchSyncStatus({
+				lastError:
+					err instanceof Error ? err.message : 'Sign-in sync failed',
+			});
+		} finally {
+			await runPendingQueue();
+		}
+	} else {
+		await runPendingQueue();
+	}
 }
 
 export const cloudSync = {
 	async onAuthChange(): Promise<void> {
-		if (!isSupabaseConfigured()) return;
-		const { user, ready } = getAuthSnapshot();
-		if (!ready) return;
-
-		if (!user) {
-			authMergeDoneForUser = null;
-			patchSyncStatus({ pendingCount: pendingQueueSize() });
-			clearAccountProfile();
-			clearAccountBestScore();
-			return;
-		}
-
-		if (authMergeDoneForUser !== user.id) {
-			authMergeDoneForUser = user.id;
-			patchSyncStatus({ syncing: true, lastError: null });
-			try {
-				await refreshAccountProfile();
-				if (isOnline()) {
-					await mergeLocalMatchHistoryWithRemote();
-					const localOnly = localStorageMatchHistoryAdapter.list();
-					for (const entry of localOnly) {
-						void this.queueMatchSync(
-							{
-								playerName: entry.playerName,
-								gameVariant: entry.gameVariant,
-								difficulty: entry.difficulty,
-								outcome: entry.outcome,
-								elapsedMs: entry.elapsedMs,
-								solvedCount: entry.solvedCount,
-								score: entry.score,
-								finishedAt: entry.finishedAt,
-							},
-							entry.id,
-						);
-					}
-					await this.refreshGlobalLeaderboard();
-					await refreshAccountBestScore();
-				}
-			} catch (err) {
-				patchSyncStatus({
-					lastError:
-						err instanceof Error ? err.message : 'Sign-in sync failed',
-				});
-			} finally {
-				await runPendingQueue();
-			}
-		} else {
-			await runPendingQueue();
-		}
+		if (authChangeInFlight) return authChangeInFlight;
+		authChangeInFlight = runOnAuthChange().finally(() => {
+			authChangeInFlight = null;
+		});
+		return authChangeInFlight;
 	},
 
 	async refreshGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
@@ -173,6 +192,10 @@ export const cloudSync = {
 				lastError: 'Could not save score to cloud',
 			});
 			return;
+		}
+		const sessionUserId = getAuthSnapshot().user?.id;
+		if (sessionUserId) {
+			invalidateUserLeaderboardEntries(sessionUserId);
 		}
 		await this.refreshGlobalLeaderboard();
 		await refreshAccountBestScore();

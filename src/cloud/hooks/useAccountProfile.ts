@@ -1,25 +1,19 @@
 import {
 	accountNeedsUsername,
 	getAccountProfile,
-	refreshAccountProfile,
 	subscribeAccountProfile,
 } from '@/cloud/profileStore';
 import { useAuth } from '@/cloud/auth/useAuth';
-import { useEffect } from 'react';
 import { useSyncExternalStore } from 'react';
 
+/** Reads account profile from the store populated on sign-in (see `cloudSync`). */
 export function useAccountProfile() {
-	const { user, configured } = useAuth();
+	const { user } = useAuth();
 	const profile = useSyncExternalStore(
 		subscribeAccountProfile,
 		getAccountProfile,
 		() => null,
 	);
-
-	useEffect(() => {
-		if (!configured || !user) return;
-		void refreshAccountProfile();
-	}, [configured, user?.id]);
 
 	return {
 		profile,

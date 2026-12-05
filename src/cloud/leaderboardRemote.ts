@@ -1,3 +1,5 @@
+import { getAuthSnapshot } from '@/cloud/auth/session';
+import { getAccountProfile } from '@/cloud/profileStore';
 import { getSupabase } from '@/cloud/supabaseClient';
 import type { LeaderboardEntry, UpsertPersonalBestInput } from '@leaderboard/types';
 import type { Difficulty, GameVariant } from '@/types/game.types';
@@ -67,16 +69,21 @@ export async function fetchUserLeaderboardEntries(
 	const supabase = getSupabase();
 	if (!supabase) return [];
 
-	const { data: profile } = await supabase
-		.from('profiles')
-		.select('display_name')
-		.eq('id', userId)
-		.maybeSingle();
+	const selfId = getAuthSnapshot().user?.id;
+	let playerName: string | null =
+		selfId === userId ? (getAccountProfile()?.display_name ?? null) : null;
 
-	const playerName =
-		profile && typeof profile.display_name === 'string'
-			? profile.display_name
-			: 'Player';
+	if (!playerName) {
+		const { data: profile } = await supabase
+			.from('profiles')
+			.select('display_name')
+			.eq('id', userId)
+			.maybeSingle();
+		playerName =
+			profile && typeof profile.display_name === 'string'
+				? profile.display_name
+				: 'Player';
+	}
 
 	const { data, error } = await supabase
 		.from('leaderboard_entries')
@@ -92,13 +99,9 @@ export async function fetchUserLeaderboardEntries(
 }
 
 export async function fetchMyLeaderboardEntries(): Promise<LeaderboardEntry[]> {
-	const supabase = getSupabase();
-	if (!supabase) return [];
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return [];
-	return fetchUserLeaderboardEntries(user.id);
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return [];
+	return fetchUserLeaderboardEntries(userId);
 }
 
 export async function fetchGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
@@ -142,10 +145,7 @@ export async function upsertRemotePersonalBest(
 ): Promise<RemoteUpsertResult | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return null;
+	if (!getAuthSnapshot().user) return null;
 
 	const achievedAt = input.achievedAt ?? new Date().toISOString();
 	const { data, error } = await supabase.rpc('upsert_leaderboard_entry', {

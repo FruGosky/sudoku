@@ -1,4 +1,5 @@
 import { resizeAvatarImage } from '@/cloud/avatar/resizeAvatarImage';
+import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getSupabase } from '@/cloud/supabaseClient';
 import { mapProfileRow, type ProfileRow } from '@/cloud/profiles';
 
@@ -18,12 +19,10 @@ export async function uploadCustomAvatar(
 ): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return null;
+	const sessionUser = getAuthSnapshot().user;
+	if (!sessionUser) return null;
 
-	const ownerId = targetUserId ?? user.id;
+	const ownerId = targetUserId ?? sessionUser.id;
 	const blob = await resizeAvatarImage(file);
 	const path = avatarObjectPath(ownerId);
 
@@ -49,12 +48,10 @@ export async function setProfileAvatarSource(
 ): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
-	const {
-		data: { user },
-	} = await supabase.auth.getUser();
-	if (!user) return null;
+	const sessionUser = getAuthSnapshot().user;
+	if (!sessionUser) return null;
 
-	const ownerId = targetUserId ?? user.id;
+	const ownerId = targetUserId ?? sessionUser.id;
 	await removeStoredAvatar(ownerId);
 
 	if (source === 'google') {
