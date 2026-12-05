@@ -6,6 +6,8 @@ export type LeaderboardEntry = {
 	userId?: string;
 	/** Resolved public avatar URL (cloud rows); absent for device-only scores. */
 	avatarUrl?: string | null;
+	/** Shown on the board but not assigned a global rank (signed-out device scores). */
+	excludedFromRank?: boolean;
 	playerName: string;
 	gameVariant: GameVariant;
 	difficulty: Difficulty;

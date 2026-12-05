@@ -167,7 +167,8 @@ export const cloudSync = {
 	},
 
 	async refreshGlobalLeaderboard(): Promise<LeaderboardEntry[]> {
-		if (!hasSession() || !isOnline()) return readGlobalLeaderboardCache();
+		if (!isSupabaseConfigured()) return readGlobalLeaderboardCache();
+		if (!isOnline()) return readGlobalLeaderboardCache();
 		const entries = await fetchGlobalLeaderboard();
 		writeGlobalLeaderboardCache(entries);
 		return entries;

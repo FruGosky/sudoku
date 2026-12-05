@@ -55,7 +55,8 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const selfAvatarUrl = user
 		? resolveProfileAvatarUrl({ user, profile: accountProfile ?? null })
 		: null;
-	const { entries: sourceEntries, isGlobal } = useGlobalLeaderboard(opened);
+	const { entries: sourceEntries, isGlobal, isSignedIn } =
+		useGlobalLeaderboard(opened);
 	const [modeFilter, setModeFilter] = useState<GameVariant | 'all'>('all');
 	const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all');
 
@@ -65,9 +66,14 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 			gameVariant: modeFilter,
 			difficulty: diffFilter,
 		};
-		return sortLeaderboardEntries(
+		const sorted = sortLeaderboardEntries(
 			filterLeaderboardEntries(sourceEntries, filter),
 		);
+		let rank = 0;
+		return sorted.map((entry) => ({
+			entry,
+			displayRank: entry.excludedFromRank ? null : ++rank,
+		}));
 	}, [opened, modeFilter, diffFilter, sourceEntries]);
 
 	return (
@@ -82,7 +88,12 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 			<Stack gap="md" className="leaderboard-modal">
 				{!isGlobal ? (
 					<Text size="sm" c="dimmed">
-						This device only — sign in for global scores.
+						This device only — connect Supabase to see global scores.
+					</Text>
+				) : !isSignedIn ? (
+					<Text size="sm" c="dimmed">
+						Global scores below. Your device scores appear with — in # until you
+						sign in.
 					</Text>
 				) : null}
 				<Stack gap={6} className="leaderboard-modal__filter">
@@ -146,7 +157,7 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 								</Table.Tr>
 							</Table.Thead>
 							<Table.Tbody>
-								{rows.map((entry: LeaderboardEntry, index: number) => {
+								{rows.map(({ entry, displayRank }) => {
 									const isYou =
 										(user !== null && entry.userId === user.id) ||
 										(playerName !== null && entry.playerName === playerName);
@@ -172,7 +183,9 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 												isYou ? 'leaderboard-table__row--you' : undefined
 											}
 										>
-											<Table.Td>{index + 1}</Table.Td>
+											<Table.Td c={displayRank === null ? 'dimmed' : undefined}>
+												{displayRank ?? '—'}
+											</Table.Td>
 											<Table.Td fw={isYou ? 700 : 500}>
 												<Group
 													gap="xs"
