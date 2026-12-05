@@ -18,7 +18,9 @@ import {
 } from '@leaderboard/ranks';
 import type { LeaderboardEntry } from '@leaderboard/types';
 import { getPlayerBestOverallScore } from '@leaderboard/playerBestOverall';
+import { isSelfProfileView } from '@/profile/profileViewTarget';
 import { usePlayerName } from '@/player/playerName';
+import type { AvatarSource } from '@/cloud/profiles';
 import type {
 	Difficulty,
 	GameVariant,
@@ -39,6 +41,8 @@ export type PlayerProfileSnapshot = {
 	userId: string | null;
 	displayName: string;
 	avatarUrl: string | null;
+	avatarSource: AvatarSource | null;
+	googleAvatarUrl: string | null;
 	isSelf: boolean;
 	isGlobalRanks: boolean;
 	loading: boolean;
@@ -51,6 +55,8 @@ const EMPTY: PlayerProfileSnapshot = {
 	userId: null,
 	displayName: 'Player',
 	avatarUrl: null,
+	avatarSource: null,
+	googleAvatarUrl: null,
 	isSelf: false,
 	isGlobalRanks: false,
 	loading: false,
@@ -81,6 +87,7 @@ function buildBoardRows(
 export function usePlayerProfile(
 	opened: boolean,
 	target: ProfileViewTarget | null,
+	refreshKey = 0,
 ): PlayerProfileSnapshot {
 	const { user } = useAuth();
 	const { profile } = useAccountProfile();
@@ -92,7 +99,7 @@ export function usePlayerProfile(
 		const viewTarget = target;
 
 		let cancelled = false;
-		const isSelf = viewTarget.kind === 'self';
+		const isSelf = isSelfProfileView(viewTarget, user?.id);
 
 		async function load(): Promise<void> {
 			setSnapshot((prev) => ({ ...prev, loading: true }));
@@ -115,6 +122,8 @@ export function usePlayerProfile(
 					userId: null,
 					displayName: name,
 					avatarUrl: null,
+					avatarSource: null,
+					googleAvatarUrl: null,
 					isSelf: true,
 					isGlobalRanks: false,
 					loading: false,
@@ -161,10 +170,19 @@ export function usePlayerProfile(
 				avatarUrl = resolvePublicProfileAvatarUrl(publicProfile);
 			}
 
+			const avatarSource = isSelf
+				? (profile?.avatar_source ?? null)
+				: (publicProfile?.avatar_source ?? null);
+			const googleAvatarUrl = isSelf
+				? (profile?.google_avatar_url ?? null)
+				: (publicProfile?.google_avatar_url ?? null);
+
 			setSnapshot({
 				userId,
 				displayName,
 				avatarUrl,
+				avatarSource,
+				googleAvatarUrl,
 				isSelf,
 				isGlobalRanks: user !== null && rankPool.length > 0,
 				loading: false,
@@ -186,7 +204,10 @@ export function usePlayerProfile(
 		user?.id,
 		profile?.display_name,
 		profile?.username_chosen,
+		profile?.avatar_source,
+		profile?.google_avatar_url,
 		localName,
+		refreshKey,
 	]);
 
 	return snapshot;

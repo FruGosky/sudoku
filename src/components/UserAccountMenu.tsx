@@ -1,3 +1,4 @@
+import { useIsAdmin } from '@/admin/useIsAdmin';
 import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { signInWithGoogle, signOut } from '@/cloud/auth/session';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
@@ -17,6 +18,7 @@ import { useState } from 'react';
 type Props = {
 	onOpenMatchHistory: () => void;
 	onOpenProfile: () => void;
+	onOpenAdmin?: () => void;
 };
 
 function GuestAvatarGlyph() {
@@ -36,8 +38,10 @@ function GuestAvatarGlyph() {
 export function UserAccountMenu({
 	onOpenMatchHistory,
 	onOpenProfile,
+	onOpenAdmin,
 }: Props) {
 	const { configured, user } = useAuth();
+	const isAdmin = useIsAdmin();
 	const { profile } = useAccountProfile();
 	const { colorScheme, toggleColorScheme } = useMantineColorScheme();
 	const isDark = colorScheme === 'dark';
@@ -114,6 +118,10 @@ export function UserAccountMenu({
 				<Menu.Item onClick={onOpenProfile}>Profile</Menu.Item>
 
 				<Menu.Item onClick={onOpenMatchHistory}>Match history</Menu.Item>
+
+				{isAdmin && user && onOpenAdmin ? (
+					<Menu.Item onClick={onOpenAdmin}>Admins</Menu.Item>
+				) : null}
 
 				{configured && !user ? (
 					<Menu.Item

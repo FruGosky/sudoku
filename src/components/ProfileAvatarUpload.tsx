@@ -28,6 +28,12 @@ import { useRef, useState } from 'react';
 
 type Props = {
 	displayName: string;
+	/** When set, updates that user's profile (admin or self). */
+	subjectUserId?: string;
+	avatarUrl?: string | null;
+	avatarSource?: AvatarSource | null;
+	googleAvatarUrl?: string | null;
+	onUpdated?: () => void;
 };
 
 type ErrorModal = {
@@ -35,7 +41,14 @@ type ErrorModal = {
 	message: string;
 };
 
-export function ProfileAvatarUpload({ displayName }: Props) {
+export function ProfileAvatarUpload({
+	displayName,
+	subjectUserId,
+	avatarUrl: avatarUrlProp,
+	avatarSource: avatarSourceProp,
+	googleAvatarUrl: googleAvatarUrlProp,
+	onUpdated,
+}: Props) {
 	const { user, configured } = useAuth();
 	const { profile } = useAccountProfile();
 	const inputRef = useRef<HTMLInputElement>(null);
@@ -43,12 +56,28 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 	const [busy, setBusy] = useState(false);
 	const [errorModal, setErrorModal] = useState<ErrorModal | null>(null);
 
+	const isOwnProfile =
+		subjectUserId === undefined || subjectUserId === user?.id;
+
 	const canEdit = configured && user !== null;
-	const googleUrl = user ? getUserAvatarUrl(user) : null;
-	const avatarUrl = profile
-		? resolveProfileAvatarUrl({ user, profile })
-		: googleUrl;
-	const currentSource: AvatarSource = profile?.avatar_source ?? 'google';
+	const googleUrl = isOwnProfile
+		? user
+			? getUserAvatarUrl(user)
+			: null
+		: googleAvatarUrlProp ?? null;
+	const avatarUrl = isOwnProfile
+		? profile
+			? resolveProfileAvatarUrl({ user, profile })
+			: googleUrl
+		: (avatarUrlProp ?? null);
+	const currentSource: AvatarSource = isOwnProfile
+		? (profile?.avatar_source ?? 'google')
+		: (avatarSourceProp ?? 'google');
+
+	function patchIfOwn(saved: Parameters<typeof patchAccountProfile>[0]): void {
+		if (isOwnProfile) patchAccountProfile(saved);
+		onUpdated?.();
+	}
 
 	function openPicker(): void {
 		if (!canEdit || busy) return;
@@ -59,12 +88,16 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 		if (!user || busy) return;
 		setBusy(true);
 		try {
-			const saved = await setProfileAvatarSource('google', googleUrl);
+			const saved = await setProfileAvatarSource(
+				'google',
+				googleUrl,
+				isOwnProfile ? undefined : subjectUserId,
+			);
 			if (!saved) {
 				setErrorModal(avatarErrorModalCopy(new Error('upload_failed')));
 				return;
 			}
-			patchAccountProfile(saved);
+			patchIfOwn(saved);
 			setPickerOpen(false);
 		} finally {
 			setBusy(false);
@@ -75,12 +108,16 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 		if (busy) return;
 		setBusy(true);
 		try {
-			const saved = await setProfileAvatarSource('initials', null);
+			const saved = await setProfileAvatarSource(
+				'initials',
+				null,
+				isOwnProfile ? undefined : subjectUserId,
+			);
 			if (!saved) {
 				setErrorModal(avatarErrorModalCopy(new Error('upload_failed')));
 				return;
 			}
-			patchAccountProfile(saved);
+			patchIfOwn(saved);
 			setPickerOpen(false);
 		} finally {
 			setBusy(false);
@@ -103,12 +140,15 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 
 		setBusy(true);
 		try {
-			const saved = await uploadCustomAvatar(file);
+			const saved = await uploadCustomAvatar(
+				file,
+				isOwnProfile ? undefined : subjectUserId,
+			);
 			if (!saved) {
 				setErrorModal(avatarErrorModalCopy(new Error('upload_failed')));
 				return;
 			}
-			patchAccountProfile(saved);
+			patchIfOwn(saved);
 			setPickerOpen(false);
 		} catch (err) {
 			setErrorModal(avatarErrorModalCopy(err));
@@ -178,7 +218,9 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 			>
 				<Stack gap="md">
 					<Text size="sm" c="dimmed">
-						Choose what others see on your profile and the leaderboard.
+						{isOwnProfile
+							? 'Choose what others see on your profile and the leaderboard.'
+							: 'Update this player’s public profile photo.'}
 					</Text>
 					<Button
 						variant={currentSource === 'google' ? 'filled' : 'light'}
@@ -207,7 +249,7 @@ export function ProfileAvatarUpload({ displayName }: Props) {
 						Initials only
 					</Button>
 					<Text size="xs" c="dimmed">
-						Initials use the first letter of your username.
+						Initials use the first letter of the username.
 					</Text>
 				</Stack>
 			</Modal>

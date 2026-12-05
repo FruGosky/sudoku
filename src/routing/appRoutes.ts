@@ -1,0 +1,67 @@
+export type AppRoute =
+	| { kind: 'home' }
+	| { kind: 'game' }
+	| { kind: 'profile'; userId: string }
+	| { kind: 'admin' };
+
+const PROFILE_SEGMENT = /^\/profile\/([^/]+)\/?$/;
+
+/** Path after the Vite base, always starting with `/`. */
+export function pathnameWithinBase(
+	pathname: string,
+	baseUrl: string = import.meta.env.BASE_URL,
+): string {
+	if (baseUrl === '/' || baseUrl === './') {
+		return pathname || '/';
+	}
+	const prefix = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
+	if (!pathname.startsWith(prefix)) return pathname || '/';
+	const rest = pathname.slice(prefix.length);
+	return rest === '' ? '/' : rest.startsWith('/') ? rest : `/${rest}`;
+}
+
+export function parseAppRoute(
+	pathname: string,
+	baseUrl: string = import.meta.env.BASE_URL,
+): AppRoute | null {
+	const path = pathnameWithinBase(pathname, baseUrl);
+	if (path === '/' || path === '') return { kind: 'home' };
+	if (path === '/game' || path === '/game/') return { kind: 'game' };
+	if (path === '/admin' || path === '/admin/') return { kind: 'admin' };
+	const profileMatch = PROFILE_SEGMENT.exec(path);
+	if (profileMatch) {
+		const userId = decodeURIComponent(profileMatch[1]);
+		if (userId.length > 0) return { kind: 'profile', userId };
+	}
+	return null;
+}
+
+export function buildAppPath(
+	route: AppRoute,
+	baseUrl: string = import.meta.env.BASE_URL,
+): string {
+	const base =
+		baseUrl === '/' || baseUrl === './'
+			? '/'
+			: baseUrl.endsWith('/')
+				? baseUrl
+				: `${baseUrl}/`;
+
+	if (route.kind === 'home') return base;
+
+	let segment: string;
+	if (route.kind === 'game') segment = 'game';
+	else if (route.kind === 'admin') segment = 'admin';
+	else segment = `profile/${encodeURIComponent(route.userId)}`;
+
+	if (base === '/') return `/${segment}`;
+	return `${base}${segment}`;
+}
+
+export function appRoutesEqual(a: AppRoute, b: AppRoute): boolean {
+	if (a.kind !== b.kind) return false;
+	if (a.kind === 'profile' && b.kind === 'profile') {
+		return a.userId === b.userId;
+	}
+	return true;
+}

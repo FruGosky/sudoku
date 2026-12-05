@@ -12,7 +12,10 @@ async function removeStoredAvatar(userId: string): Promise<void> {
 	await supabase.storage.from('avatars').remove([avatarObjectPath(userId)]);
 }
 
-export async function uploadCustomAvatar(file: File): Promise<ProfileRow | null> {
+export async function uploadCustomAvatar(
+	file: File,
+	targetUserId?: string,
+): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
 	const {
@@ -20,8 +23,9 @@ export async function uploadCustomAvatar(file: File): Promise<ProfileRow | null>
 	} = await supabase.auth.getUser();
 	if (!user) return null;
 
+	const ownerId = targetUserId ?? user.id;
 	const blob = await resizeAvatarImage(file);
-	const path = avatarObjectPath(user.id);
+	const path = avatarObjectPath(ownerId);
 
 	const { error: uploadError } = await supabase.storage
 		.from('avatars')
@@ -32,7 +36,7 @@ export async function uploadCustomAvatar(file: File): Promise<ProfileRow | null>
 		});
 	if (uploadError) return null;
 
-	return updateAvatarFields(user.id, {
+	return updateAvatarFields(ownerId, {
 		avatar_path: path,
 		avatar_source: 'custom',
 	});
@@ -41,6 +45,7 @@ export async function uploadCustomAvatar(file: File): Promise<ProfileRow | null>
 export async function setProfileAvatarSource(
 	source: 'google' | 'initials',
 	googleAvatarUrl: string | null,
+	targetUserId?: string,
 ): Promise<ProfileRow | null> {
 	const supabase = getSupabase();
 	if (!supabase) return null;
@@ -49,17 +54,18 @@ export async function setProfileAvatarSource(
 	} = await supabase.auth.getUser();
 	if (!user) return null;
 
-	await removeStoredAvatar(user.id);
+	const ownerId = targetUserId ?? user.id;
+	await removeStoredAvatar(ownerId);
 
 	if (source === 'google') {
-		return updateAvatarFields(user.id, {
+		return updateAvatarFields(ownerId, {
 			avatar_path: null,
 			avatar_source: 'google',
 			google_avatar_url: googleAvatarUrl,
 		});
 	}
 
-	return updateAvatarFields(user.id, {
+	return updateAvatarFields(ownerId, {
 		avatar_path: null,
 		avatar_source: 'initials',
 		google_avatar_url: null,

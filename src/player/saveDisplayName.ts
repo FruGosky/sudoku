@@ -1,5 +1,5 @@
 import { patchAccountProfile } from '@/cloud/profileStore';
-import { saveAccountUsername } from '@/cloud/profiles';
+import { saveAccountUsername, saveUserDisplayName } from '@/cloud/profiles';
 import { cloudSync } from '@/cloud/sync/cloudSync';
 import {
 	normalizePlayerName,
@@ -24,7 +24,7 @@ export function isDisplayNameUnchanged(
 
 export async function saveDisplayName(
 	raw: string,
-	options: { signedIn: boolean },
+	options: { signedIn: boolean; subjectUserId?: string },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
 	const normalized = normalizePlayerName(raw);
 	if (!normalized) {
@@ -32,11 +32,15 @@ export async function saveDisplayName(
 	}
 
 	if (options.signedIn) {
-		const saved = await saveAccountUsername(raw);
+		const saved = options.subjectUserId
+			? await saveUserDisplayName(options.subjectUserId, raw)
+			: await saveAccountUsername(raw);
 		if (!saved) {
 			return { ok: false, error: 'Could not save username. Try again.' };
 		}
-		patchAccountProfile(saved);
+		if (!options.subjectUserId) {
+			patchAccountProfile(saved);
+		}
 		void cloudSync.refreshGlobalLeaderboard();
 	} else if (!setPlayerName(raw)) {
 		return { ok: false, error: displayNameValidationError() };

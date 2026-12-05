@@ -88,6 +88,7 @@ type SudokuState = {
 	leaderboardExcluded: boolean;
 	profileTarget: ProfileViewTarget | null;
 	leaveForProfileTarget: ProfileViewTarget | null;
+	adminPanelOpen: boolean;
 
 	bootstrap: () => void;
 	continueSavedGame: () => void;
@@ -100,9 +101,13 @@ type SudokuState = {
 	requestOpenProfile: (target: ProfileViewTarget) => void;
 	/** Leaderboard name tap — no leave confirm; abandons in-progress game. */
 	openProfileFromLeaderboard: (userId: string) => void;
+	/** Deep link / route sync — same abandon rules as leaderboard profile. */
+	openProfileFromRoute: (target: ProfileViewTarget) => void;
 	confirmLeaveForProfile: () => void;
 	cancelLeaveForProfile: () => void;
 	closeProfile: () => void;
+	openAdminPanel: () => void;
+	closeAdminPanel: () => void;
 	setDifficulty: (difficulty: Difficulty) => void;
 	setGameVariant: (variant: GameVariant) => void;
 	setSelectedCell: (coord: Coord | null) => void;
@@ -220,6 +225,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	leaderboardExcluded: false,
 	profileTarget: null,
 	leaveForProfileTarget: null,
+	adminPanelOpen: false,
 
 	bootstrap: () => {
 		const saved = gamePersistence.load();
@@ -314,7 +320,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	confirmLeaveHome: () => {
 		gamePersistence.clear();
-		set({ ...homeIdleState(), profileTarget: null });
+		set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: false });
 	},
 
 	requestOpenProfile: (target) => {
@@ -329,13 +335,33 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	openProfileFromLeaderboard: (userId) => {
-		const target: ProfileViewTarget = { kind: 'user', userId };
+		get().openProfileFromRoute({ kind: 'user', userId });
+	},
+
+	openProfileFromRoute: (target) => {
 		if (hasActiveGameBoard(get())) {
 			gamePersistence.clear();
-			set({ ...homeIdleState(), profileTarget: target });
+			set({
+				...homeIdleState(),
+				profileTarget: target,
+				adminPanelOpen: false,
+			});
 			return;
 		}
-		set({ profileTarget: target });
+		set({ profileTarget: target, adminPanelOpen: false });
+	},
+
+	openAdminPanel: () => {
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+			set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: true });
+			return;
+		}
+		set({ profileTarget: null, adminPanelOpen: true });
+	},
+
+	closeAdminPanel: () => {
+		set({ adminPanelOpen: false });
 	},
 
 	confirmLeaveForProfile: () => {
@@ -361,10 +387,10 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		const target = get().profileTarget;
 		if (target?.kind === 'user') {
 			gamePersistence.clear();
-			set({ ...homeIdleState(), profileTarget: null });
+			set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: false });
 			return;
 		}
-		set({ profileTarget: null });
+		set({ profileTarget: null, adminPanelOpen: false });
 	},
 
 	setDifficulty: (difficulty) => set({ difficulty }),

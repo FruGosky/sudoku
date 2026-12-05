@@ -1,3 +1,4 @@
+import { useIsAdmin } from '@/admin/useIsAdmin';
 import { ProfileAvatarUpload } from '@components/ProfileAvatarUpload';
 import { ProfileDisplayName } from '@components/ProfileDisplayName';
 import { MatchHistoryTable } from '@components/MatchHistoryTable';
@@ -6,8 +7,10 @@ import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
 import type { ProfileViewTarget } from '@/types/game.types';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
+import { canEditProfileIdentity } from '@/profile/profileEditCapability';
 import { usePlayerName } from '@/player/playerName';
 import { matchHistory } from '@matchHistory/index';
+import { useState } from 'react';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import {
@@ -28,25 +31,50 @@ function formatRank(rank: number | null): string {
 }
 
 export function ProfileScreen({ target }: Props) {
-	const profile = usePlayerProfile(true, target);
-	const { user } = useAuth();
+	const [profileRefreshKey, setProfileRefreshKey] = useState(0);
+	const profile = usePlayerProfile(true, target, profileRefreshKey);
+	const { user, configured } = useAuth();
+	const isAdmin = useIsAdmin();
 	const { profile: accountProfile } = useAccountProfile();
 	const localName = usePlayerName();
+
+	const canEditIdentity = canEditProfileIdentity({
+		isSelf: profile.isSelf,
+		isAdmin,
+		target,
+		configured,
+		signedIn: user !== null,
+	});
 
 	const savedName =
 		user && accountProfile?.username_chosen
 			? accountProfile.display_name
 			: localName;
 
+	const nameSavedBaseline = profile.isSelf
+		? savedName
+		: profile.displayName;
+
 	const matchRows = profile.isSelf ? matchHistory.list() : [];
+
+	const bumpProfile = () => setProfileRefreshKey((k) => k + 1);
 
 	return (
 		<div className="profile-screen">
 			<Stack gap="lg">
 				<Paper withBorder radius="lg" p="md" className="profile-screen__hero">
 					<Group wrap="nowrap" gap="md" align="flex-start">
-						{profile.isSelf ? (
-							<ProfileAvatarUpload displayName={profile.displayName} />
+						{canEditIdentity ? (
+							<ProfileAvatarUpload
+								displayName={profile.displayName}
+								subjectUserId={
+									profile.isSelf ? undefined : profile.userId ?? undefined
+								}
+								avatarUrl={profile.avatarUrl}
+								avatarSource={profile.avatarSource}
+								googleAvatarUrl={profile.googleAvatarUrl}
+								onUpdated={profile.isSelf ? undefined : bumpProfile}
+							/>
 						) : (
 							<Avatar
 								src={profile.avatarUrl ?? undefined}
@@ -63,10 +91,15 @@ export function ProfileScreen({ target }: Props) {
 							</Avatar>
 						)}
 						<Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
-							{profile.isSelf ? (
+							{canEditIdentity ? (
 								<ProfileDisplayName
 									displayName={profile.displayName}
-									savedName={savedName}
+									savedName={nameSavedBaseline}
+									showYouLabel={profile.isSelf}
+									subjectUserId={
+										profile.isSelf ? undefined : profile.userId ?? undefined
+									}
+									onSaved={profile.isSelf ? undefined : bumpProfile}
 								/>
 							) : (
 								<Text fw={700} size="xl" lineClamp={2}>

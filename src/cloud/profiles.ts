@@ -137,3 +137,27 @@ export async function saveAccountUsername(
 	if (!ok) return null;
 	return fetchMyProfile();
 }
+
+export async function saveUserDisplayName(
+	userId: string,
+	raw: string,
+): Promise<ProfileRow | null> {
+	const normalized = normalizePlayerName(raw);
+	if (!normalized) return null;
+	const supabase = getSupabase();
+	if (!supabase) return null;
+
+	const { data, error } = await supabase
+		.from('profiles')
+		.update({
+			display_name: normalized,
+			username_chosen: true,
+			updated_at: new Date().toISOString(),
+		})
+		.eq('id', userId)
+		.select(PROFILE_COLUMNS)
+		.maybeSingle();
+
+	if (error || !data) return null;
+	return mapProfileRow(data as Record<string, unknown>);
+}

@@ -8,6 +8,7 @@ import { UserAccountMenu } from '@components/UserAccountMenu';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { LeaderboardModal } from '@modals/LeaderboardModal';
+import { AdminEmailsScreen } from '@components/AdminEmailsScreen';
 import { ProfileScreen } from '@components/ProfileScreen';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
@@ -24,6 +25,7 @@ import {
 	Tooltip,
 	UnstyledButton,
 } from '@mantine/core';
+import { useAppRouteSync } from '@/routing/useAppRouteSync';
 import { useEffect, useState } from 'react';
 import './App.css';
 
@@ -41,6 +43,9 @@ export default function App() {
 		(s) => s.openProfileFromLeaderboard,
 	);
 	const closeProfile = useSudokuStore((s) => s.closeProfile);
+	const adminPanelOpen = useSudokuStore((s) => s.adminPanelOpen);
+	const openAdminPanel = useSudokuStore((s) => s.openAdminPanel);
+	const closeAdminPanel = useSudokuStore((s) => s.closeAdminPanel);
 	const [editPlayerName, setEditPlayerName] = useState(false);
 	const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
@@ -53,6 +58,8 @@ export default function App() {
 		bootstrap();
 	}, [bootstrap]);
 
+	useAppRouteSync(isBootstrapped);
+
 	if (!isBootstrapped) {
 		return (
 			<div className="app-shell app-shell--loading">
@@ -62,13 +69,14 @@ export default function App() {
 	}
 
 	const showProfile = profileTarget !== null;
-	const onHome = screen === 'home' && !showProfile;
+	const showAdmin = adminPanelOpen;
+	const onHome = screen === 'home' && !showProfile && !showAdmin;
 	const gameReady = cells.length > 0 || isGenerating;
 
 	return (
 		<div
 			className={`app-shell${
-				showProfile
+				showProfile || showAdmin
 					? ' app-shell--profile'
 					: onHome
 						? ' app-shell--home'
@@ -91,7 +99,7 @@ export default function App() {
 			<Container
 				size="sm"
 				className={`app-container${
-					showProfile
+					showProfile || showAdmin
 						? ' app-container--profile'
 						: onHome
 							? ' app-container--home'
@@ -102,7 +110,7 @@ export default function App() {
 				<Stack
 					gap={onHome ? 0 : 'xs'}
 					className={
-						showProfile
+						showProfile || showAdmin
 							? 'app-layout app-layout--profile'
 							: onHome
 								? 'app-layout app-layout--home'
@@ -112,19 +120,25 @@ export default function App() {
 					<header className="app-chrome">
 					<Group justify="space-between" align="center" wrap="nowrap">
 						<Group gap="xs" align="center" wrap="nowrap">
-							{showProfile || !onHome ? (
+							{showProfile || showAdmin || !onHome ? (
 								<Tooltip
-									label={showProfile ? 'Back' : 'Home'}
+									label={showProfile || showAdmin ? 'Back' : 'Home'}
 									withArrow
 								>
 									<ActionIcon
 										variant="subtle"
 										size="lg"
 										onClick={
-											showProfile ? closeProfile : requestLeaveHome
+											showProfile
+												? closeProfile
+												: showAdmin
+													? closeAdminPanel
+													: requestLeaveHome
 										}
 										aria-label={
-											showProfile ? 'Back to home' : 'Back to home'
+											showProfile || showAdmin
+												? 'Back to home'
+												: 'Back to home'
 										}
 										className="app-back-btn"
 									>
@@ -132,7 +146,11 @@ export default function App() {
 									</ActionIcon>
 								</Tooltip>
 							) : null}
-							{showProfile ? (
+							{showAdmin ? (
+								<Title order={2} className="app-brand__profile-title">
+									Admins
+								</Title>
+							) : showProfile ? (
 								<Title order={2} className="app-brand__profile-title">
 									Profile
 								</Title>
@@ -177,15 +195,18 @@ export default function App() {
 								onOpenProfile={() =>
 									requestOpenProfile({ kind: 'self' })
 								}
+								onOpenAdmin={() => openAdminPanel()}
 							/>
 						</Group>
 					</Group>
-					{onHome || showProfile ? (
+					{onHome || showProfile || showAdmin ? (
 						<div className="app-chrome__divider" aria-hidden />
 					) : null}
 					</header>
 
-					{showProfile && profileTarget ? (
+					{showAdmin ? (
+						<AdminEmailsScreen />
+					) : showProfile && profileTarget ? (
 						<ProfileScreen target={profileTarget} />
 					) : onHome ? (
 						<HomeScreen

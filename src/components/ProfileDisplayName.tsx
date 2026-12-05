@@ -20,9 +20,19 @@ type Props = {
 	displayName: string;
 	/** Canonical saved value used to skip no-op saves. */
 	savedName: string | null;
+	showYouLabel?: boolean;
+	/** Save to another user's profile (admin). */
+	subjectUserId?: string;
+	onSaved?: () => void;
 };
 
-export function ProfileDisplayName({ displayName, savedName }: Props) {
+export function ProfileDisplayName({
+	displayName,
+	savedName,
+	showYouLabel = true,
+	subjectUserId,
+	onSaved,
+}: Props) {
 	const { user } = useAuth();
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(displayName);
@@ -52,7 +62,10 @@ export function ProfileDisplayName({ displayName, savedName }: Props) {
 			return;
 		}
 		setSaving(true);
-		const result = await saveDisplayName(draft, { signedIn: user !== null });
+		const result = await saveDisplayName(draft, {
+			signedIn: user !== null,
+			subjectUserId,
+		});
 		setSaving(false);
 		if (!result.ok) {
 			setError(result.error);
@@ -60,6 +73,7 @@ export function ProfileDisplayName({ displayName, savedName }: Props) {
 		}
 		setEditing(false);
 		setError(null);
+		onSaved?.();
 	}
 
 	return (
@@ -95,10 +109,12 @@ export function ProfileDisplayName({ displayName, savedName }: Props) {
 				<>
 					<Text fw={700} size="xl" lineClamp={2} className="profile-screen__name">
 						{displayName}
-						<Text span size="sm" c="dimmed" fw={500}>
-							{' '}
-							(you)
-						</Text>
+						{showYouLabel ? (
+							<Text span size="sm" c="dimmed" fw={500}>
+								{' '}
+								(you)
+							</Text>
+						) : null}
 					</Text>
 					<ActionIcon
 						variant="subtle"

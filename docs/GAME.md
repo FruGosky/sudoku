@@ -49,6 +49,17 @@ The game is a **static** Vite build served from a CDN. Puzzle generation and in-
 3. Push to `main` / `master` — workflow [`.github/workflows/deploy-pages.yml`](../.github/workflows/deploy-pages.yml) builds with `VITE_BASE_PATH=/<repo-name>/` and deploys.
 4. Share the URL from the Actions / Pages tab.
 
+**In-app paths** (History API; work in the installed PWA too):
+
+| Path | Screen |
+|------|--------|
+| `/` | Home |
+| `/game` | Active puzzle (redirects home if nothing to resume) |
+| `/profile/<user-id>` | Player profile (shareable; your own id when signed in) |
+| `/admin` | Admin email list (only if your email is in `VITE_ADMIN_EMAILS` and signed in) |
+
+On GitHub Project Pages, prefix with the repo base (e.g. `https://<user>.github.io/sudoku/profile/<uuid>`). Direct visits rely on `404.html` (copy of `index.html`) and the service worker `navigateFallback`.
+
 Manual build (if repo name is `sudoku`):
 
 ```bash
@@ -90,7 +101,7 @@ Open DevTools → **Application** → Manifest / Service workers. Use Lighthouse
 
 **Mobile stores later**
 
-The same `dist/` folder can be wrapped with **Capacitor** for Google Play / App Store when you’re ready; PWA remains the default distribution path until then.
+The same `dist/` folder can be wrapped with **Capacitor** for Google Play / App Store when you’re ready; PWA remains the default distribution path until then. Profile links stay ordinary HTTPS URLs on your hosted origin — in a **Trusted Web Activity** or Capacitor **WebView**, enable **Android App Links** / Digital Asset Links (and iOS Universal Links if needed) so `https://your-domain/.../profile/...` opens the installed app. In-app navigation already uses those paths; no extra routing layer is required beyond store wrapper config.
 
 ---
 

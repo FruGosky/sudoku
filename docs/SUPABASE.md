@@ -10,6 +10,18 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
    - [`20251205130000_profile_username_chosen.sql`](../supabase/migrations/20251205130000_profile_username_chosen.sql) (custom username; run even if you already applied the first file)
    - [`20251205200000_profile_avatar_storage.sql`](../supabase/migrations/20251205200000_profile_avatar_storage.sql) (custom profile photos → Storage bucket `avatars`)
    - [`20251205210000_profile_avatar_source.sql`](../supabase/migrations/20251205210000_profile_avatar_source.sql) (`avatar_source`: Google / custom / initials)
+   - [`20251205220000_admin_profile_edit.sql`](../supabase/migrations/20251205220000_admin_profile_edit.sql) (admins can edit any profile + avatar in Storage)
+   - [`20251205230000_admin_emails_manage.sql`](../supabase/migrations/20251205230000_admin_emails_manage.sql) (admins can list/add/remove `app_admin_emails` from the in-game **Admins** page)
+
+**Bootstrap the first admin** (once) in SQL — same email as in `VITE_ADMIN_EMAILS`:
+
+```sql
+insert into public.app_admin_emails (email) values
+  ('you@example.com')
+on conflict (email) do nothing;
+```
+
+After that, use account menu → **Admins** (`/admin`) to add or remove others. Without at least one row in `app_admin_emails`, profile edits for other players will fail in Supabase even if `VITE_ADMIN_EMAILS` is set.
 
 ## 2. Google OAuth
 

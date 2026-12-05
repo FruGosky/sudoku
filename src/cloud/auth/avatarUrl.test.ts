@@ -22,6 +22,9 @@ describe('getUserAvatarUrl', () => {
 				user_metadata: {},
 				identities: [
 					{
+						id: 'id',
+						user_id: 'u',
+						identity_id: 'i',
 						provider: 'google',
 						identity_data: {
 							avatar_url: 'https://example.com/google.png',

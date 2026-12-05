@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -38,9 +38,31 @@ function previewBaseRedirectPlugin(): Plugin {
 function pwaNavigateFallbackAllowlist(basePath: string): RegExp[] {
 	const normalized =
 		basePath === '/' ? '/' : basePath.endsWith('/') ? basePath : `${basePath}/`;
-	if (normalized === '/') return [/^\/$/];
+	if (normalized === '/') {
+		return [
+			/^\/$/,
+			/^\/game\/?$/,
+			/^\/admin\/?$/,
+			/^\/profile\/[^/]+\/?$/,
+		];
+	}
 	const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 	return [new RegExp(`^${escaped}`)];
+}
+
+/** GitHub Pages serves `404.html` for unknown paths so SPA routes load. */
+function spaFallback404Plugin(): Plugin {
+	return {
+		name: 'spa-fallback-404',
+		closeBundle() {
+			const outDir = path.join(rootDir, 'dist');
+			const indexHtml = path.join(outDir, 'index.html');
+			const notFoundHtml = path.join(outDir, '404.html');
+			if (existsSync(indexHtml)) {
+				copyFileSync(indexHtml, notFoundHtml);
+			}
+		},
+	};
 }
 
 export default defineConfig({
@@ -51,6 +73,7 @@ export default defineConfig({
 	plugins: [
 		react(),
 		previewBaseRedirectPlugin(),
+		spaFallback404Plugin(),
 		VitePWA({
 			registerType: 'autoUpdate',
 			injectRegister: null,
