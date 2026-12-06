@@ -82,8 +82,8 @@ This project ships as a **Progressive Web App** via [`vite-plugin-pwa`](https://
 **What’s included**
 
 - Web app manifest (`name`, icons 192/512, `standalone`, theme colors)
-- Service worker (precache of JS/CSS/HTML; offline shell after first visit)
-- `navigateFallback` scoped to `VITE_BASE_PATH` (works on GitHub Project Pages subpaths)
+- Service worker (precache hashed JS/CSS/assets; **network-first HTML** so normal refresh picks up new deploys; offline shell after first visit)
+- Navigation fallback scoped to `VITE_BASE_PATH` (works on GitHub Project Pages subpaths)
 - Header **install** control (`InstallAppButton`) when the browser fires `beforeinstallprompt`
 - Icons generated at build time from `public/pwa-icon.svg` (`npm run generate-pwa-icons`)
 

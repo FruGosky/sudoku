@@ -35,21 +35,6 @@ function previewBaseRedirectPlugin(): Plugin {
 	};
 }
 
-function pwaNavigateFallbackAllowlist(basePath: string): RegExp[] {
-	const normalized =
-		basePath === '/' ? '/' : basePath.endsWith('/') ? basePath : `${basePath}/`;
-	if (normalized === '/') {
-		return [
-			/^\/$/,
-			/^\/game\/?$/,
-			/^\/admin\/?$/,
-			/^\/profile\/[^/]+\/?$/,
-		];
-	}
-	const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	return [new RegExp(`^${escaped}`)];
-}
-
 /** GitHub Pages serves `404.html` for unknown paths so SPA routes load. */
 function spaFallback404Plugin(): Plugin {
 	return {
@@ -75,6 +60,9 @@ export default defineConfig({
 		previewBaseRedirectPlugin(),
 		spaFallback404Plugin(),
 		VitePWA({
+			strategies: 'injectManifest',
+			srcDir: 'src/pwa',
+			filename: 'sw.ts',
 			registerType: 'autoUpdate',
 			injectRegister: null,
 			includeAssets: [
@@ -119,10 +107,11 @@ export default defineConfig({
 					},
 				],
 			},
-			workbox: {
-				globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,webmanifest}'],
-				navigateFallback: 'index.html',
-				navigateFallbackAllowlist: pwaNavigateFallbackAllowlist(base),
+			injectManifest: {
+				globPatterns: [
+					'**/*.{js,css,ico,svg,png,woff2,webmanifest}',
+				],
+				globIgnores: ['**/index.html', '**/404.html'],
 			},
 			devOptions: {
 				enabled: false,
