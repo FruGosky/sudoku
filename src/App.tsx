@@ -26,7 +26,9 @@ import {
 	Tooltip,
 	UnstyledButton,
 } from '@mantine/core';
+import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
 import { useAppRouteSync } from '@/routing/useAppRouteSync';
+import { useDocumentTitle } from '@/routing/useDocumentTitle';
 import { useEffect, useState } from 'react';
 import './App.css';
 
@@ -61,6 +63,16 @@ export default function App() {
 	}, [bootstrap]);
 
 	useAppRouteSync(isBootstrapped);
+
+	const profileForTitle = usePlayerProfile(
+		profileTarget !== null,
+		profileTarget ?? { kind: 'self' },
+		0,
+	);
+	useDocumentTitle(
+		isBootstrapped,
+		profileTarget ? profileForTitle.displayName : null,
+	);
 
 	if (!isBootstrapped) {
 		return (
