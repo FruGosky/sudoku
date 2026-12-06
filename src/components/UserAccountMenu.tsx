@@ -18,6 +18,7 @@ import { useState } from 'react';
 type Props = {
 	onOpenMatchHistory: () => void;
 	onOpenProfile: () => void;
+	onOpenEmailAuth: () => void;
 	onOpenAdmin?: () => void;
 };
 
@@ -38,6 +39,7 @@ function GuestAvatarGlyph() {
 export function UserAccountMenu({
 	onOpenMatchHistory,
 	onOpenProfile,
+	onOpenEmailAuth,
 	onOpenAdmin,
 }: Props) {
 	const { configured, user } = useAuth();
@@ -124,19 +126,24 @@ export function UserAccountMenu({
 				) : null}
 
 				{configured && !user ? (
-					<Menu.Item
-						disabled={signInBusy}
-						onClick={() => {
-							setSignInBusy(true);
-							setSignInError(null);
-							void signInWithGoogle().then(({ error }) => {
-								setSignInBusy(false);
-								if (error) setSignInError(error);
-							});
-						}}
-					>
-						{signInBusy ? 'Opening Google…' : 'Sign in with Google'}
-					</Menu.Item>
+					<>
+						<Menu.Item
+							disabled={signInBusy}
+							onClick={() => {
+								setSignInBusy(true);
+								setSignInError(null);
+								void signInWithGoogle().then(({ error }) => {
+									setSignInBusy(false);
+									if (error) setSignInError(error);
+								});
+							}}
+						>
+							{signInBusy ? 'Opening Google…' : 'Continue with Google'}
+						</Menu.Item>
+						<Menu.Item onClick={onOpenEmailAuth}>
+							Sign in with email
+						</Menu.Item>
+					</>
 				) : null}
 
 				{signInError ? (

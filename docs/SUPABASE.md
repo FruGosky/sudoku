@@ -36,9 +36,24 @@ on conflict (email) do nothing;
 
 Changing permanent admins: update `VITE_ADMIN_EMAILS`, redeploy (push to `main` / run Pages workflow). Players are unaffected.
 
-## 2. Google OAuth
+## 2. Sign-in providers
 
-### Google Cloud Console
+Players can use **Google** or **email + password** (or both on the same project). The game uses Supabase Auth; profiles and scores still key off `auth.users.id`.
+
+### Email + password (free built-in mail)
+
+No paid SMTP is required to start. On the Supabase **free** plan, **Authentication → Email** sends confirm and reset messages through Supabase’s default mailer (fine for testing and low traffic).
+
+1. **Authentication → Providers → Email** → Enable.
+2. Leave **Custom SMTP** off unless you outgrow the default sender.
+3. **Confirm email**: leave **on** for production (players must click the link once after sign-up). For faster local testing you can turn it **off** temporarily.
+4. Re-use the same **Site URL** and **Redirect URLs** as in the Google section below so confirm/reset links return to your game.
+
+In the app: home or account menu → **Sign in with email** → create account or sign in; **Forgot password** uses the same redirect URLs.
+
+### Google OAuth
+
+#### Google Cloud Console
 
 1. APIs & Services → **Credentials** → Create **OAuth client ID** (Web application).
 2. **Authorized JavaScript origins**
@@ -49,7 +64,7 @@ Changing permanent admins: update `VITE_ADMIN_EMAILS`, redeploy (push to `main` 
    - Supabase callback from **Authentication → Providers → Google**, e.g.  
      `https://<PROJECT_REF>.supabase.co/auth/v1/callback`
 
-### Supabase dashboard
+#### Supabase dashboard
 
 1. **Authentication → Providers → Google** → Enable, paste Client ID + Secret.
 2. **Authentication → URL configuration**
@@ -77,7 +92,7 @@ The Pages workflow passes these into `npm run build:gh-pages`.
 ## 4. Verify
 
 1. `npm run dev` with `.env.local` set.
-2. Home → **Sign in with Google**.
+2. Home → **Sign in with email** or **Continue with Google**.
 3. Win a puzzle → row on global **Leaderboard** when signed in.
 4. **Match history** merges after sign-in; new games sync online.
 

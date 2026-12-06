@@ -10,6 +10,7 @@ const disabledSnapshot: AuthSnapshot = {
 	ready: true,
 	session: null,
 	user: null,
+	passwordRecovery: false,
 };
 
 export function useAuth(): AuthSnapshot & { configured: boolean } {

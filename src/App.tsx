@@ -12,6 +12,7 @@ import { LeaderboardModal } from '@modals/LeaderboardModal';
 import { AdminEmailsScreen } from '@components/AdminEmailsScreen';
 import { ProfileScreen } from '@components/ProfileScreen';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
+import { EmailAuthModal } from '@modals/EmailAuthModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
 import { IconChevronLeft } from '@icons/UiIcons';
 import { APP_VERSION } from '@/constants/appVersion';
@@ -26,6 +27,7 @@ import {
 	Tooltip,
 	UnstyledButton,
 } from '@mantine/core';
+import { useAuth } from '@/cloud/auth/useAuth';
 import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
 import { useAppRouteSync } from '@/routing/useAppRouteSync';
 import { useDocumentTitle } from '@/routing/useDocumentTitle';
@@ -50,9 +52,15 @@ export default function App() {
 	const adminPanelOpen = useSudokuStore((s) => s.adminPanelOpen);
 	const openAdminPanel = useSudokuStore((s) => s.openAdminPanel);
 	const closeAdminPanel = useSudokuStore((s) => s.closeAdminPanel);
+	const { passwordRecovery } = useAuth();
 	const [editPlayerName, setEditPlayerName] = useState(false);
 	const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
+	const [emailAuthOpen, setEmailAuthOpen] = useState(false);
+
+	useEffect(() => {
+		if (passwordRecovery) setEmailAuthOpen(true);
+	}, [passwordRecovery]);
 
 	useEffect(() => {
 		if (profileTarget) setLeaderboardOpen(false);
@@ -223,6 +231,7 @@ export default function App() {
 								onOpenProfile={() =>
 									requestOpenProfile({ kind: 'self' })
 								}
+								onOpenEmailAuth={() => setEmailAuthOpen(true)}
 								onOpenAdmin={() => openAdminPanel()}
 							/>
 						</Group>
@@ -247,6 +256,7 @@ export default function App() {
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}
 							onOpenMatchHistory={() => setMatchHistoryOpen(true)}
+							onOpenEmailAuth={() => setEmailAuthOpen(true)}
 						/>
 					) : onDaily ? (
 						<DailyScreen
@@ -282,6 +292,10 @@ export default function App() {
 				</Stack>
 			</Container>
 			<GameModalsLoader />
+			<EmailAuthModal
+				opened={emailAuthOpen}
+				onClose={() => setEmailAuthOpen(false)}
+			/>
 			<PlayerNameModal
 				editOpen={editPlayerName}
 				onEditClose={() => setEditPlayerName(false)}

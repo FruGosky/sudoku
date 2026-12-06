@@ -10,11 +10,13 @@ import { Button, Paper, Text, UnstyledButton } from '@mantine/core';
 type Props = {
 	onEditPlayerName: () => void;
 	onOpenMatchHistory: () => void;
+	onOpenEmailAuth: () => void;
 };
 
 export function HomeScreen({
 	onEditPlayerName,
 	onOpenMatchHistory,
+	onOpenEmailAuth,
 }: Props) {
 	const requestNewGame = useSudokuStore((s) => s.requestNewGame);
 	const openDailyHub = useSudokuStore((s) => s.openDailyHub);
@@ -113,7 +115,7 @@ export function HomeScreen({
 							</div>
 						</div>
 					</Paper>
-					<AccountAuthCard />
+					<AccountAuthCard onOpenEmailAuth={onOpenEmailAuth} />
 					<InstallAppHomeSection />
 				</div>
 
