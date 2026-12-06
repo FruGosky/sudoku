@@ -1,4 +1,5 @@
 import { GameToolbar } from '@components/GameToolbar';
+import { DailyScreen } from '@components/DailyScreen';
 import { HomeScreen } from '@components/HomeScreen';
 import { KeyboardHints } from '@components/KeyboardHints';
 import { NumberPad } from '@components/NumberPad';
@@ -37,6 +38,7 @@ export default function App() {
 	const cells = useSudokuStore((s) => s.cells);
 	const isGenerating = useSudokuStore((s) => s.isGenerating);
 	const requestLeaveHome = useSudokuStore((s) => s.requestLeaveHome);
+	const closeDailyHub = useSudokuStore((s) => s.closeDailyHub);
 	const profileTarget = useSudokuStore((s) => s.profileTarget);
 	const requestOpenProfile = useSudokuStore((s) => s.requestOpenProfile);
 	const openProfileFromLeaderboard = useSudokuStore(
@@ -71,6 +73,8 @@ export default function App() {
 	const showProfile = profileTarget !== null;
 	const showAdmin = adminPanelOpen;
 	const onHome = screen === 'home' && !showProfile && !showAdmin;
+	const onDaily = screen === 'daily' && !showProfile && !showAdmin;
+	const onHub = onHome || onDaily;
 	const gameReady = cells.length > 0 || isGenerating;
 
 	return (
@@ -78,12 +82,12 @@ export default function App() {
 			className={`app-shell${
 				showProfile || showAdmin
 					? ' app-shell--profile'
-					: onHome
+					: onHub
 						? ' app-shell--home'
 						: ' app-shell--game'
 			}`}
 			onPointerDown={
-				onHome
+				onHub
 					? undefined
 					: (e) => {
 							const target = e.target as HTMLElement;
@@ -101,18 +105,18 @@ export default function App() {
 				className={`app-container${
 					showProfile || showAdmin
 						? ' app-container--profile'
-						: onHome
+						: onHub
 							? ' app-container--home'
 							: ' app-container--game'
 				}`}
 				py="md"
 			>
 				<Stack
-					gap={onHome ? 0 : 'xs'}
+					gap={onHub ? 0 : 'xs'}
 					className={
 						showProfile || showAdmin
 							? 'app-layout app-layout--profile'
-							: onHome
+							: onHub
 								? 'app-layout app-layout--home'
 								: 'app-layout app-layout--game'
 					}
@@ -122,7 +126,13 @@ export default function App() {
 						<Group gap="xs" align="center" wrap="nowrap">
 							{showProfile || showAdmin || !onHome ? (
 								<Tooltip
-									label={showProfile || showAdmin ? 'Back' : 'Home'}
+									label={
+										showProfile || showAdmin
+											? 'Back'
+											: onDaily
+												? 'Home'
+												: 'Home'
+									}
 									withArrow
 								>
 									<ActionIcon
@@ -133,7 +143,9 @@ export default function App() {
 												? closeProfile
 												: showAdmin
 													? closeAdminPanel
-													: requestLeaveHome
+													: onDaily
+														? closeDailyHub
+														: requestLeaveHome
 										}
 										aria-label={
 											showProfile || showAdmin
@@ -153,6 +165,10 @@ export default function App() {
 							) : showProfile ? (
 								<Title order={2} className="app-brand__profile-title">
 									Profile
+								</Title>
+							) : onDaily ? (
+								<Title order={2} className="app-brand__profile-title">
+									Daily
 								</Title>
 							) : onHome ? (
 								<Group gap={3} align="baseline" className="app-brand">
@@ -199,7 +215,7 @@ export default function App() {
 							/>
 						</Group>
 					</Group>
-					{onHome || showProfile || showAdmin ? (
+					{onHub || showProfile || showAdmin ? (
 						<div className="app-chrome__divider" aria-hidden />
 					) : null}
 					</header>
@@ -219,6 +235,12 @@ export default function App() {
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}
 							onOpenMatchHistory={() => setMatchHistoryOpen(true)}
+						/>
+					) : onDaily ? (
+						<DailyScreen
+							onOpenProfile={(userId) =>
+								requestOpenProfile({ kind: 'user', userId })
+							}
 						/>
 					) : gameReady ? (
 						<div className="game-screen">

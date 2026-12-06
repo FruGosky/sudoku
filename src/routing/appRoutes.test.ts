@@ -10,6 +10,11 @@ describe('appRoutes', () => {
 	it('parses root base paths', () => {
 		expect(parseAppRoute('/', '/')).toEqual({ kind: 'home' });
 		expect(parseAppRoute('/game', '/')).toEqual({ kind: 'game' });
+		expect(parseAppRoute('/daily', '/')).toEqual({ kind: 'daily' });
+		expect(parseAppRoute('/replay/abc-123', '/')).toEqual({
+			kind: 'replay',
+			matchId: 'abc-123',
+		});
 		expect(parseAppRoute('/admin', '/')).toEqual({ kind: 'admin' });
 		expect(parseAppRoute('/profile/user-1', '/')).toEqual({
 			kind: 'profile',
@@ -31,6 +36,10 @@ describe('appRoutes', () => {
 	it('builds paths under root and project base', () => {
 		expect(buildAppPath({ kind: 'home' }, '/')).toBe('/');
 		expect(buildAppPath({ kind: 'game' }, '/')).toBe('/game');
+		expect(buildAppPath({ kind: 'daily' }, '/')).toBe('/daily');
+		expect(buildAppPath({ kind: 'replay', matchId: 'x' }, '/')).toBe(
+			'/replay/x',
+		);
 		expect(buildAppPath({ kind: 'admin' }, '/')).toBe('/admin');
 		expect(
 			buildAppPath({ kind: 'profile', userId: 'x/y' }, '/'),

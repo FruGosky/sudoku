@@ -1,10 +1,13 @@
 export type AppRoute =
 	| { kind: 'home' }
+	| { kind: 'daily' }
 	| { kind: 'game' }
 	| { kind: 'profile'; userId: string }
+	| { kind: 'replay'; matchId: string }
 	| { kind: 'admin' };
 
 const PROFILE_SEGMENT = /^\/profile\/([^/]+)\/?$/;
+const REPLAY_SEGMENT = /^\/replay\/([^/]+)\/?$/;
 
 /** Path after the Vite base, always starting with `/`. */
 export function pathnameWithinBase(
@@ -27,7 +30,13 @@ export function parseAppRoute(
 	const path = pathnameWithinBase(pathname, baseUrl);
 	if (path === '/' || path === '') return { kind: 'home' };
 	if (path === '/game' || path === '/game/') return { kind: 'game' };
+	if (path === '/daily' || path === '/daily/') return { kind: 'daily' };
 	if (path === '/admin' || path === '/admin/') return { kind: 'admin' };
+	const replayMatch = REPLAY_SEGMENT.exec(path);
+	if (replayMatch) {
+		const matchId = decodeURIComponent(replayMatch[1]);
+		if (matchId.length > 0) return { kind: 'replay', matchId };
+	}
 	const profileMatch = PROFILE_SEGMENT.exec(path);
 	if (profileMatch) {
 		const userId = decodeURIComponent(profileMatch[1]);
@@ -51,7 +60,10 @@ export function buildAppPath(
 
 	let segment: string;
 	if (route.kind === 'game') segment = 'game';
+	else if (route.kind === 'daily') segment = 'daily';
 	else if (route.kind === 'admin') segment = 'admin';
+	else if (route.kind === 'replay')
+		segment = `replay/${encodeURIComponent(route.matchId)}`;
 	else segment = `profile/${encodeURIComponent(route.userId)}`;
 
 	if (base === '/') return `/${segment}`;
@@ -62,6 +74,9 @@ export function appRoutesEqual(a: AppRoute, b: AppRoute): boolean {
 	if (a.kind !== b.kind) return false;
 	if (a.kind === 'profile' && b.kind === 'profile') {
 		return a.userId === b.userId;
+	}
+	if (a.kind === 'replay' && b.kind === 'replay') {
+		return a.matchId === b.matchId;
 	}
 	return true;
 }

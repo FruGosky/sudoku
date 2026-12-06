@@ -70,6 +70,19 @@ function applyRouteToStore(
 		return;
 	}
 
+	if (route.kind === 'replay') {
+		store.openReplayFromRoute(route.matchId);
+		return;
+	}
+
+	if (route.kind === 'daily') {
+		if (store.screen === 'daily' && !store.profileTarget && !store.adminPanelOpen) {
+			return;
+		}
+		store.openDailyHub();
+		return;
+	}
+
 	if (route.kind === 'game') {
 		const { screen, cells, isGenerating, openedModal } = store;
 		if (
@@ -99,6 +112,10 @@ function applyRouteToStore(
 		return;
 	}
 	const { screen, cells } = store;
+	if (screen === 'daily') {
+		store.closeDailyHub();
+		return;
+	}
 	if (screen === 'game' && cells.length > 0) {
 		store.confirmLeaveHome();
 	}

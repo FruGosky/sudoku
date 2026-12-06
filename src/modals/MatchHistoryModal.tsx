@@ -1,5 +1,6 @@
 import { MatchHistoryTable } from '@components/MatchHistoryTable';
 import { matchHistory } from '@matchHistory/index';
+import { useSudokuStore } from '@stores/useSudokuStore';
 import { Modal, Stack } from '@mantine/core';
 
 type Props = {
@@ -9,6 +10,7 @@ type Props = {
 
 export function MatchHistoryModal({ opened, onClose }: Props) {
 	const rows = opened ? matchHistory.list() : [];
+	const startReplayFromEntry = useSudokuStore((s) => s.startReplayFromEntry);
 
 	return (
 		<Modal
@@ -25,7 +27,13 @@ export function MatchHistoryModal({ opened, onClose }: Props) {
 			removeScrollProps={{ allowPinchZoom: true }}
 		>
 			<Stack gap="md" className="match-history-modal">
-				<MatchHistoryTable entries={rows} />
+				<MatchHistoryTable
+					entries={rows}
+					onReplay={(entry) => {
+						onClose();
+						startReplayFromEntry(entry);
+					}}
+				/>
 			</Stack>
 		</Modal>
 	);

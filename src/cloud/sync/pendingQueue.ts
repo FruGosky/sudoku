@@ -1,3 +1,4 @@
+import type { UpsertDailyScoreInput } from '@/cloud/dailyRemote';
 import type { UpsertPersonalBestInput } from '@leaderboard/types';
 import type { AppendMatchInput } from '@matchHistory/types';
 
@@ -14,7 +15,12 @@ export type PendingMatchOp = {
 	input: AppendMatchInput;
 };
 
-export type PendingOp = PendingLeaderboardOp | PendingMatchOp;
+export type PendingDailyOp = {
+	type: 'daily';
+	input: UpsertDailyScoreInput;
+};
+
+export type PendingOp = PendingLeaderboardOp | PendingMatchOp | PendingDailyOp;
 
 function readAll(): PendingOp[] {
 	try {

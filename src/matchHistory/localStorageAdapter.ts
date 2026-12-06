@@ -20,7 +20,10 @@ function readAll(): MatchHistoryEntry[] {
 		if (!raw) return [];
 		const parsed = JSON.parse(raw) as MatchHistoryEntry[];
 		if (!Array.isArray(parsed)) return [];
-		return parsed;
+		return parsed.map((entry) => ({
+			...entry,
+			puzzleSnapshot: entry.puzzleSnapshot ?? null,
+		}));
 	} catch {
 		return [];
 	}
@@ -45,6 +48,7 @@ export const localStorageMatchHistoryAdapter: MatchHistoryPort = {
 			solvedCount: input.solvedCount,
 			score: input.score,
 			finishedAt: input.finishedAt ?? new Date().toISOString(),
+			puzzleSnapshot: input.puzzleSnapshot ?? null,
 		};
 		writeAll([...readAll(), entry]);
 		return entry;
@@ -57,4 +61,26 @@ export const localStorageMatchHistoryAdapter: MatchHistoryPort = {
 /** Merge remote + local without re-issuing ids. */
 export function replaceMatchHistoryEntries(entries: MatchHistoryEntry[]): void {
 	writeAll(sortMatchHistoryEntries(entries));
+}
+
+export function patchMatchHistoryEntry(
+	clientId: string,
+	patch: Partial<Pick<MatchHistoryEntry, 'serverId'>>,
+): void {
+	const all = readAll();
+	const next = all.map((entry) =>
+		entry.id === clientId ? { ...entry, ...patch } : entry,
+	);
+	writeAll(next);
+}
+
+export function findLocalMatchHistoryEntry(
+	matchId: string,
+): MatchHistoryEntry | null {
+	const all = readAll();
+	return (
+		all.find(
+			(entry) => entry.serverId === matchId || entry.id === matchId,
+		) ?? null
+	);
 }

@@ -5,6 +5,14 @@ import {
 } from '@engine/autoNotes';
 import { isDigitComplete } from '@engine/completedDigits';
 import { GRID_SIZE } from '@engine/constants';
+import { getCurrentDailyId } from '@/daily/dailyPeriod';
+import {
+	isDailyScoreEligible,
+	markLocalDailyScored,
+} from '@/daily/dailyScoreEligibility';
+import { generateDailyPuzzle } from '@/daily/generateDailyPuzzle';
+import { cloudSync } from '@/cloud/sync/cloudSync';
+import { getAuthSnapshot } from '@/cloud/auth/session';
 import { generateGame } from '@engine/killer/generator';
 import { NO_CAGE } from '@engine/killer/cageMap';
 import {
@@ -15,8 +23,21 @@ import {
 import { gamePersistence } from '@persistence/index';
 import type { SavedGame } from '@persistence/types';
 import { leaderboard } from '@leaderboard/index';
+import { fetchMatchReplayById } from '@/cloud/matchHistoryRemote';
+import { isSupabaseConfigured } from '@/cloud/env';
+import {
+	capturePuzzleSnapshot,
+	cellsFromPuzzleSnapshot,
+	type PuzzleSnapshot,
+} from '@matchHistory/puzzleSnapshot';
+import { findLocalMatchHistoryEntry } from '@matchHistory/localStorageAdapter';
+import type { MatchHistoryEntry } from '@matchHistory/types';
 import { matchHistory } from '@matchHistory/index';
-import { computeScore, type WinScoreSnapshot } from '@scoring/computeScore';
+import {
+	computeScore,
+	type ScoreBreakdown,
+	type WinScoreSnapshot,
+} from '@scoring/computeScore';
 import { countUserSolves } from '@scoring/countUserSolves';
 import {
 	buildMatchScoreSnapshot,
@@ -35,6 +56,7 @@ import type {
 	GameModal,
 	GameStatus,
 	GameVariant,
+	PlayMode,
 	ProfileViewTarget,
 } from '@/types/game.types';
 
@@ -42,6 +64,57 @@ function emptyCageMap(): number[][] {
 	return Array.from({ length: GRID_SIZE }, () =>
 		Array(GRID_SIZE).fill(NO_CAGE),
 	);
+}
+
+function patchDailyWinSnapshot(
+	base: WinScoreSnapshot,
+	result: {
+		improved: boolean;
+		countedDaily: boolean;
+		dailiesPlayed: number;
+		previousBestFinalScore: number | null;
+	},
+): WinScoreSnapshot {
+	const beatPreviousBy =
+		result.improved && result.previousBestFinalScore !== null
+			? base.finalScore - result.previousBestFinalScore
+			: null;
+	return {
+		...base,
+		dailyLeaderboardSaved: true,
+		dailyPersonalBestImproved: result.improved,
+		dailyCountedTowardTotal: result.countedDaily,
+		dailiesPlayedTotal: result.dailiesPlayed,
+		beatPreviousBy: beatPreviousBy ?? base.beatPreviousBy,
+	};
+}
+
+function queueDailyWinAsync(
+	dailyId: string,
+	gameVariant: GameVariant,
+	difficulty: Difficulty,
+	breakdown: ScoreBreakdown,
+): void {
+	void cloudSync
+		.queueDailyScore({
+			dailyId,
+			gameVariant,
+			difficulty,
+			finalScore: breakdown.finalScore,
+			baseScore: breakdown.baseScore,
+			timeMult: breakdown.timeMult,
+			timeFineBonus: breakdown.timeFineBonus,
+			solvedCount: breakdown.solvedCount,
+			elapsedMs: breakdown.elapsedMs,
+		})
+		.then((result) => {
+			if (!result) return;
+			const { lastWinScore } = useSudokuStore.getState();
+			if (!lastWinScore) return;
+			useSudokuStore.setState({
+				lastWinScore: patchDailyWinSnapshot(lastWinScore, result),
+			});
+		});
 }
 
 function recordFinishedMatch(params: {
@@ -52,6 +125,7 @@ function recordFinishedMatch(params: {
 	cells: CellState[][];
 	elapsedMs: number;
 	score: MatchScoreSnapshot | null;
+	puzzleSnapshot: PuzzleSnapshot | null;
 }): void {
 	matchHistory.append({
 		playerName: params.playerName,
@@ -61,7 +135,23 @@ function recordFinishedMatch(params: {
 		elapsedMs: params.elapsedMs,
 		solvedCount: countUserSolves(params.cells),
 		score: params.score,
+		puzzleSnapshot: params.puzzleSnapshot,
 	});
+}
+
+function freshBoardFields(snapshot: PuzzleSnapshot) {
+	return {
+		cells: cellsFromPuzzleSnapshot(snapshot),
+		solution: snapshot.solution.map((row) => [...row]),
+		cages: snapshot.cages.map((cage) => ({
+			...cage,
+			cells: cage.cells.map((c) => ({ ...c })),
+		})),
+		cageMap: snapshot.cageMap.map((row) => [...row]),
+		gameVariant: snapshot.gameVariant,
+		difficulty: snapshot.difficulty,
+		activePuzzleSnapshot: snapshot,
+	};
 }
 
 type SudokuState = {
@@ -89,6 +179,13 @@ type SudokuState = {
 	profileTarget: ProfileViewTarget | null;
 	leaveForProfileTarget: ProfileViewTarget | null;
 	adminPanelOpen: boolean;
+	profileReturnScreen: AppScreen | null;
+	playMode: PlayMode;
+	activeDailyId: string | null;
+	/** False after today's daily has been scored (further runs are for fun). */
+	dailyScoreEligible: boolean;
+	activePuzzleSnapshot: PuzzleSnapshot | null;
+	replayNotice: string | null;
 
 	bootstrap: () => void;
 	continueSavedGame: () => void;
@@ -129,6 +226,13 @@ type SudokuState = {
 	persist: () => void;
 	adminAutoFillNotes: () => void;
 	adminClearAllNotes: () => void;
+	openDailyHub: () => void;
+	closeDailyHub: () => void;
+	startDailyPuzzle: () => void;
+	startReplayFromSnapshot: (snapshot: PuzzleSnapshot) => void;
+	startReplayFromEntry: (entry: MatchHistoryEntry) => void;
+	openReplayFromRoute: (matchId: string) => void;
+	clearReplayNotice: () => void;
 };
 
 function hasActiveGameBoard(
@@ -137,9 +241,8 @@ function hasActiveGameBoard(
 	return state.screen === 'game' && state.cells.length > 0;
 }
 
-function homeIdleState(): Partial<SudokuState> {
+function clearedBoardState(): Partial<SudokuState> {
 	return {
-		screen: 'home',
 		cells: [],
 		solution: [],
 		cages: [],
@@ -156,15 +259,42 @@ function homeIdleState(): Partial<SudokuState> {
 		isGenerating: false,
 		lastWinScore: null,
 		leaderboardExcluded: false,
+		playMode: 'free',
+		activeDailyId: null,
+		dailyScoreEligible: true,
+		activePuzzleSnapshot: null,
+	};
+}
+
+function homeIdleState(): Partial<SudokuState> {
+	return {
+		screen: 'home',
+		profileTarget: null,
+		adminPanelOpen: false,
+		replayNotice: null,
+		...clearedBoardState(),
+	};
+}
+
+function dailyHubState(): Partial<SudokuState> {
+	return {
+		screen: 'daily',
+		profileTarget: null,
+		adminPanelOpen: false,
+		...clearedBoardState(),
 	};
 }
 
 function buildSaveSnapshot(state: SudokuState): SavedGame | null {
 	if (state.gameStatus !== 'playing' || state.isGenerating) return null;
 	return {
-		version: 2,
+		version: 3,
 		difficulty: state.difficulty,
 		gameVariant: state.gameVariant,
+		playMode: state.playMode,
+		dailyId: state.activeDailyId ?? undefined,
+		dailyScoreEligible: state.dailyScoreEligible,
+		puzzleSnapshot: state.activePuzzleSnapshot ?? undefined,
 		cells: state.cells,
 		solution: state.solution,
 		cages: state.cages,
@@ -199,6 +329,16 @@ function loadIntoState(saved: SavedGame): Partial<SudokuState> {
 		timerElapsedMs: saved.timerElapsedMs ?? 0,
 		timerPlayingSince: null,
 		leaderboardExcluded: saved.leaderboardExcluded ?? false,
+		playMode: saved.playMode ?? 'free',
+		activeDailyId: saved.dailyId ?? null,
+		dailyScoreEligible:
+			saved.playMode === 'daily'
+				? (saved.dailyScoreEligible ??
+					(saved.dailyId
+						? isDailyScoreEligible(saved.dailyId)
+						: true))
+				: true,
+		activePuzzleSnapshot: saved.puzzleSnapshot ?? null,
 	};
 }
 
@@ -226,10 +366,24 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	profileTarget: null,
 	leaveForProfileTarget: null,
 	adminPanelOpen: false,
+	profileReturnScreen: null,
+	playMode: 'free',
+	activeDailyId: null,
+	dailyScoreEligible: true,
+	activePuzzleSnapshot: null,
+	replayNotice: null,
 
 	bootstrap: () => {
 		const saved = gamePersistence.load();
 		if (saved && saved.gameStatus === 'playing') {
+			if (
+				saved.playMode === 'daily' &&
+				saved.dailyId !== getCurrentDailyId()
+			) {
+				gamePersistence.clear();
+				set({ isBootstrapped: true, ...homeIdleState() });
+				return;
+			}
 			set({
 				isBootstrapped: true,
 				screen: 'game',
@@ -276,8 +430,18 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			openedModal: null,
 			lastWinScore: null,
 			leaderboardExcluded: false,
+			playMode: 'free',
+			activeDailyId: null,
 		});
 		const generated = generateGame(gameVariant, diff);
+		const activePuzzleSnapshot = capturePuzzleSnapshot({
+			gameVariant,
+			difficulty: diff,
+			cells: generated.cells,
+			solution: generated.solution,
+			cages: generated.cages,
+			cageMap: generated.cageMap,
+		});
 		set({
 			screen: 'game',
 			cells: generated.cells,
@@ -286,6 +450,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			cageMap: generated.cageMap,
 			gameVariant,
 			difficulty: diff,
+			activePuzzleSnapshot,
 			selectedCell: null,
 			armedDigit: null,
 			isNoteMode: false,
@@ -319,9 +484,120 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	confirmLeaveHome: () => {
+		const returnToDaily = get().playMode === 'daily';
 		gamePersistence.clear();
-		set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: false });
+		set(returnToDaily ? dailyHubState() : homeIdleState());
 	},
+
+	openDailyHub: () => {
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+		}
+		set(dailyHubState());
+	},
+
+	closeDailyHub: () => {
+		set(homeIdleState());
+	},
+
+	startDailyPuzzle: () => {
+		const dailyId = getCurrentDailyId();
+		const dailyScoreEligible = isDailyScoreEligible(dailyId);
+		set({
+			isGenerating: true,
+			openedModal: null,
+			lastWinScore: null,
+			leaderboardExcluded: false,
+			playMode: 'daily',
+			activeDailyId: dailyId,
+			dailyScoreEligible,
+		});
+		const pack = generateDailyPuzzle(dailyId);
+		const activePuzzleSnapshot = capturePuzzleSnapshot({
+			gameVariant: pack.gameVariant,
+			difficulty: pack.difficulty,
+			cells: pack.cells,
+			solution: pack.solution,
+			cages: pack.cages,
+			cageMap: pack.cageMap,
+		});
+		set({
+			screen: 'game',
+			cells: pack.cells,
+			solution: pack.solution,
+			cages: pack.cages,
+			cageMap: pack.cageMap,
+			gameVariant: pack.gameVariant,
+			difficulty: pack.difficulty,
+			activePuzzleSnapshot,
+			selectedCell: null,
+			armedDigit: null,
+			isNoteMode: false,
+			livesLeft: initialLives(),
+			livesShakeNonce: 0,
+			timerElapsedMs: 0,
+			timerPlayingSince: Date.now(),
+			gameStatus: 'playing',
+			isGenerating: false,
+		});
+		gamePersistence.clear();
+		get().persist();
+	},
+
+	startReplayFromSnapshot: (snapshot) => {
+		set({
+			openedModal: null,
+			lastWinScore: null,
+			leaderboardExcluded: false,
+			playMode: 'replay',
+			activeDailyId: null,
+			replayNotice: null,
+			profileTarget: null,
+			adminPanelOpen: false,
+			...freshBoardFields(snapshot),
+			screen: 'game',
+			selectedCell: null,
+			armedDigit: null,
+			isNoteMode: false,
+			livesLeft: initialLives(),
+			livesShakeNonce: 0,
+			timerElapsedMs: 0,
+			timerPlayingSince: Date.now(),
+			gameStatus: 'playing',
+			isGenerating: false,
+		});
+		gamePersistence.clear();
+		get().persist();
+	},
+
+	startReplayFromEntry: (entry) => {
+		if (!entry.puzzleSnapshot) return;
+		get().startReplayFromSnapshot(entry.puzzleSnapshot);
+	},
+
+	openReplayFromRoute: (matchId) => {
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+		}
+		void (async () => {
+			let entry: MatchHistoryEntry | null =
+				findLocalMatchHistoryEntry(matchId);
+			if ((!entry || !entry.puzzleSnapshot) && isSupabaseConfigured()) {
+				entry = await fetchMatchReplayById(matchId);
+			}
+			if (!entry?.puzzleSnapshot) {
+				set({
+					...homeIdleState(),
+					replayNotice:
+						'This replay link is invalid or this game was saved before layouts were stored.',
+				});
+				return;
+			}
+			get().startReplayFromEntry(entry);
+		})();
+	},
+
+	clearReplayNotice: () => set({ replayNotice: null }),
 
 	requestOpenProfile: (target) => {
 		if (hasActiveGameBoard(get())) {
@@ -331,7 +607,11 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			});
 			return;
 		}
-		set({ profileTarget: target });
+		const screen = get().screen;
+		set({
+			profileTarget: target,
+			profileReturnScreen: screen === 'home' ? null : screen,
+		});
 	},
 
 	openProfileFromLeaderboard: (userId) => {
@@ -385,12 +665,29 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 
 	closeProfile: () => {
 		const target = get().profileTarget;
+		const returnScreen = get().profileReturnScreen;
 		if (target?.kind === 'user') {
 			gamePersistence.clear();
-			set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: false });
+			if (returnScreen === 'daily') {
+				set({
+					...dailyHubState(),
+					profileTarget: null,
+					profileReturnScreen: null,
+				});
+				return;
+			}
+			set({
+				...homeIdleState(),
+				profileTarget: null,
+				profileReturnScreen: null,
+			});
 			return;
 		}
-		set({ profileTarget: null, adminPanelOpen: false });
+		set({
+			profileTarget: null,
+			adminPanelOpen: false,
+			profileReturnScreen: null,
+		});
 	},
 
 	setDifficulty: (difficulty) => set({ difficulty }),
@@ -516,7 +813,10 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 					state.gameVariant,
 					state.difficulty,
 				),
+				puzzleSnapshot: state.activePuzzleSnapshot,
 			});
+			const dailyForFun =
+				state.playMode === 'daily' && !state.dailyScoreEligible;
 			lastWinScore = {
 				...breakdown,
 				gameVariant: state.gameVariant,
@@ -526,9 +826,30 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				storedBestScore: null,
 				beatPreviousBy: null,
 				leaderboardExcluded: state.leaderboardExcluded,
+				dailyForFun,
 			};
+			if (
+				state.playMode === 'daily' &&
+				state.activeDailyId &&
+				state.dailyScoreEligible &&
+				!state.leaderboardExcluded &&
+				getAuthSnapshot().user
+			) {
+				markLocalDailyScored(state.activeDailyId);
+				queueDailyWinAsync(
+					state.activeDailyId,
+					state.gameVariant,
+					state.difficulty,
+					breakdown,
+				);
+			}
+
 			const saveName = getLeaderboardSaveName();
-			if (saveName && !state.leaderboardExcluded) {
+			if (
+				state.playMode === 'free' &&
+				saveName &&
+				!state.leaderboardExcluded
+			) {
 				const upsert = leaderboard.upsertPersonalBest({
 					playerName: saveName,
 					gameVariant: state.gameVariant,
@@ -566,6 +887,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				cells: result.cells,
 				elapsedMs,
 				score: null,
+				puzzleSnapshot: state.activePuzzleSnapshot,
 			});
 		} else if (result.livesLost > 0) {
 			gameSounds.wrong();
@@ -585,6 +907,11 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 				: state.armedDigit;
 
 		const shouldShake = result.livesLost > 0 || result.lost;
+		const lockDailyScore =
+			result.won &&
+			state.playMode === 'daily' &&
+			state.dailyScoreEligible &&
+			state.activeDailyId !== null;
 
 		set({
 			cells: result.cells,
@@ -594,6 +921,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			armedDigit,
 			lastWinScore: result.won ? lastWinScore : state.lastWinScore,
 			...(timerUpdate ?? {}),
+			...(lockDailyScore ? { dailyScoreEligible: false } : {}),
 			livesShakeNonce: shouldShake
 				? get().livesShakeNonce + 1
 				: get().livesShakeNonce,
@@ -618,7 +946,18 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	previewLostBoard: () =>
 		set({ openedModal: null, selectedCell: null, armedDigit: null }),
 
-	playAgain: () => get().requestNewGame(),
+	playAgain: () => {
+		const state = get();
+		if (state.playMode === 'daily') {
+			get().startDailyPuzzle();
+			return;
+		}
+		if (state.playMode === 'replay' && state.activePuzzleSnapshot) {
+			get().startReplayFromSnapshot(state.activePuzzleSnapshot);
+			return;
+		}
+		get().requestNewGame();
+	},
 
 	persist: () => {
 		const snapshot = buildSaveSnapshot(get());

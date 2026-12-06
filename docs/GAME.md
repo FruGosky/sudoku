@@ -54,6 +54,8 @@ The game is a **static** Vite build served from a CDN. Puzzle generation and in-
 | Path | Screen |
 |------|--------|
 | `/` | Home |
+| `/daily` | Daily puzzle hub (today’s board, leaderboards) |
+| `/replay/<match-id>` | Open a shared puzzle from match history (Supabase row id) |
 | `/game` | Active puzzle (redirects home if nothing to resume) |
 | `/profile/<user-id>` | Player profile (shareable; your own id when signed in) |
 | `/admin` | Admin list (signed-in permanent or Supabase admin) |

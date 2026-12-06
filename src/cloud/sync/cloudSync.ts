@@ -1,5 +1,10 @@
 import { getAuthSnapshot } from '@/cloud/auth/session';
 import {
+	type UpsertDailyScoreInput,
+	type UpsertDailyScoreResult,
+	upsertRemoteDailyScore,
+} from '@/cloud/dailyRemote';
+import {
 	fetchGlobalLeaderboard,
 	upsertRemotePersonalBest,
 } from '@/cloud/leaderboardRemote';
@@ -19,6 +24,8 @@ import {
 import { clearUserMatchHistoryCache } from '@/cloud/userMatchHistoryStore';
 import {
 	clearAccountProfile,
+	getAccountProfile,
+	patchAccountProfile,
 	refreshAccountProfile,
 } from '@/cloud/profileStore';
 import {
@@ -35,6 +42,7 @@ import {
 import { patchSyncStatus } from '@/cloud/sync/syncStatus';
 import {
 	localStorageMatchHistoryAdapter,
+	patchMatchHistoryEntry,
 	replaceMatchHistoryEntries,
 } from '@matchHistory/localStorageAdapter';
 import { sortMatchHistoryEntries } from '@matchHistory/sortEntries';
@@ -42,6 +50,13 @@ import type { UpsertPersonalBestInput } from '@leaderboard/types';
 import type { AppendMatchInput } from '@matchHistory/types';
 import type { LeaderboardEntry } from '@leaderboard/types';
 import type { MatchHistoryEntry } from '@matchHistory/types';
+
+function patchMatchHistoryServerId(
+	clientId: string,
+	serverId: string,
+): void {
+	patchMatchHistoryEntry(clientId, { serverId });
+}
 
 let authMergeDoneForUser: string | null = null;
 let authChangeInFlight: Promise<void> | null = null;
@@ -70,12 +85,19 @@ async function runPendingQueue(): Promise<void> {
 				enqueuePending(op);
 				break;
 			}
-		} else {
-			const ok = await insertRemoteMatch(op.input, op.clientId);
-			if (!ok) {
+		} else if (op.type === 'daily') {
+			const ok = await upsertRemoteDailyScore(op.input);
+			if (ok === null) {
 				enqueuePending(op);
 				break;
 			}
+		} else {
+			const serverId = await insertRemoteMatch(op.input, op.clientId);
+			if (serverId === null) {
+				enqueuePending(op);
+				break;
+			}
+			patchMatchHistoryServerId(op.clientId, serverId);
 		}
 	}
 	patchSyncStatus({
@@ -205,6 +227,37 @@ export const cloudSync = {
 		patchSyncStatus({ syncing: false, pendingCount: pendingQueueSize() });
 	},
 
+	async queueDailyScore(
+		input: UpsertDailyScoreInput,
+	): Promise<UpsertDailyScoreResult | null> {
+		if (!isSupabaseConfigured() || !hasSession()) return null;
+		if (!isOnline()) {
+			enqueuePending({ type: 'daily', input });
+			patchSyncStatus({ pendingCount: pendingQueueSize() });
+			return null;
+		}
+		patchSyncStatus({ syncing: true, lastError: null });
+		const result = await upsertRemoteDailyScore(input);
+		if (result === null) {
+			enqueuePending({ type: 'daily', input });
+			patchSyncStatus({
+				syncing: false,
+				pendingCount: pendingQueueSize(),
+				lastError: 'Could not save daily score',
+			});
+			return null;
+		}
+		const profile = getAccountProfile();
+		if (profile) {
+			patchAccountProfile({
+				...profile,
+				dailies_played: result.dailiesPlayed,
+			});
+		}
+		patchSyncStatus({ syncing: false, pendingCount: pendingQueueSize() });
+		return result;
+	},
+
 	async queueMatchSync(
 		input: AppendMatchInput,
 		clientId: string,
@@ -215,14 +268,16 @@ export const cloudSync = {
 			patchSyncStatus({ pendingCount: pendingQueueSize() });
 			return;
 		}
-		const ok = await insertRemoteMatch(input, clientId);
-		if (!ok) {
+		const serverId = await insertRemoteMatch(input, clientId);
+		if (serverId === null) {
 			enqueuePending({ type: 'match', input, clientId });
 			patchSyncStatus({
 				pendingCount: pendingQueueSize(),
 				lastError: 'Could not sync match history',
 			});
+			return;
 		}
+		patchMatchHistoryServerId(clientId, serverId);
 	},
 
 	async flushWhenOnline(): Promise<void> {

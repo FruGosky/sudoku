@@ -11,6 +11,7 @@ import { canEditProfileIdentity } from '@/profile/profileEditCapability';
 import { allowDeviceLocalMatchHistory } from '@/profile/profileMatchHistoryView';
 import { useProfileMatchHistory } from '@/cloud/hooks/useProfileMatchHistory';
 import { usePlayerName } from '@/player/playerName';
+import { useSudokuStore } from '@stores/useSudokuStore';
 import { useState } from 'react';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
@@ -31,7 +32,28 @@ function formatRank(rank: number | null): string {
 	return `#${rank.toLocaleString()}`;
 }
 
+function ProfileHeroStatValue({
+	value,
+	rank,
+}: {
+	value: string;
+	rank: number | null;
+}) {
+	return (
+		<Text fw={800} ff="monospace" size="lg">
+			{value}
+			{rank !== null ? (
+				<Text span inherit c="dimmed" style={{ letterSpacing: '-0.02em' }}>
+					({formatRank(rank)})
+				</Text>
+			) : null}
+		</Text>
+	);
+}
+
 export function ProfileScreen({ target }: Props) {
+	const startReplayFromEntry = useSudokuStore((s) => s.startReplayFromEntry);
+	const closeProfile = useSudokuStore((s) => s.closeProfile);
 	const [profileRefreshKey, setProfileRefreshKey] = useState(0);
 	const profile = usePlayerProfile(true, target, profileRefreshKey);
 	const { user, configured } = useAuth();
@@ -135,21 +157,33 @@ export function ProfileScreen({ target }: Props) {
 										<Text size="xs" tt="uppercase" fw={600} c="dimmed">
 											Global best
 										</Text>
-										<Text fw={800} ff="monospace" size="lg">
-											{profile.globalBest
-												? formatScorePoints(profile.globalBest.finalScore)
-												: '—'}
-										</Text>
+										{profile.globalBest ? (
+											<ProfileHeroStatValue
+												value={formatScorePoints(
+													profile.globalBest.finalScore,
+												)}
+												rank={profile.globalRank}
+											/>
+										) : (
+											<Text fw={800} ff="monospace" size="lg">
+												—
+											</Text>
+										)}
 									</div>
 									<div>
 										<Text size="xs" tt="uppercase" fw={600} c="dimmed">
-											Global rank
+											Dailies played
 										</Text>
-										<Text fw={700} size="lg">
-											{profile.globalBest
-												? formatRank(profile.globalRank)
-												: '—'}
-										</Text>
+										{profile.dailiesPlayed !== null ? (
+											<ProfileHeroStatValue
+												value={profile.dailiesPlayed.toLocaleString()}
+												rank={profile.dailiesPlayedRank}
+											/>
+										) : (
+											<Text fw={800} ff="monospace" size="lg">
+												—
+											</Text>
+										)}
 									</div>
 								</Group>
 							)}
@@ -227,6 +261,10 @@ export function ProfileScreen({ target }: Props) {
 								key={matchHistoryUserId}
 								entries={matchRows}
 								maxHeight={280}
+								onReplay={(entry) => {
+									closeProfile();
+									startReplayFromEntry(entry);
+								}}
 							/>
 						)}
 					</Stack>

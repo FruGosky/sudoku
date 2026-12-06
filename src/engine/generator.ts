@@ -1,26 +1,18 @@
 import { DIFFICULTY_CLUE_RANGES, GRID_SIZE } from '@engine/constants';
 import { cellsFromPuzzle } from '@engine/grid';
 import { isValidPlacement, puzzleHasUniqueSolution } from '@engine/sudokuRules';
+import { defaultRng, randomInt, shuffle, type Rng } from '@engine/random';
 import type { CellState } from '@/types/game.types';
 import type { Difficulty } from '@/types/game.types';
 
-function shuffle<T>(array: T[]): T[] {
-	const copy = [...array];
-	for (let i = copy.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[copy[i], copy[j]] = [copy[j], copy[i]];
-	}
-	return copy;
-}
-
-function fillGrid(grid: number[][]): boolean {
+function fillGrid(grid: number[][], rng: Rng): boolean {
 	for (let row = 0; row < GRID_SIZE; row++) {
 		for (let col = 0; col < GRID_SIZE; col++) {
 			if (grid[row][col] !== 0) continue;
-			for (const num of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9])) {
+			for (const num of shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rng)) {
 				if (!isValidPlacement(grid, row, col, num)) continue;
 				grid[row][col] = num;
-				if (fillGrid(grid)) return true;
+				if (fillGrid(grid, rng)) return true;
 				grid[row][col] = 0;
 			}
 			return false;
@@ -29,22 +21,21 @@ function fillGrid(grid: number[][]): boolean {
 	return true;
 }
 
-export function generateSolution(): number[][] {
+export function generateSolution(rng: Rng = defaultRng): number[][] {
 	const grid = Array.from({ length: GRID_SIZE }, () =>
 		Array(GRID_SIZE).fill(0),
 	);
-	fillGrid(grid);
+	fillGrid(grid, rng);
 	return grid;
 }
 
 function carvePuzzle(
 	solution: number[][],
 	difficulty: Difficulty,
+	rng: Rng,
 ): number[][] {
 	const range = DIFFICULTY_CLUE_RANGES[difficulty];
-	const targetClues =
-		range.min +
-		Math.floor(Math.random() * (range.max - range.min + 1));
+	const targetClues = randomInt(rng, range.min, range.max);
 
 	const puzzle = solution.map((row) => [...row]);
 	const positions = shuffle(
@@ -52,6 +43,7 @@ function carvePuzzle(
 			row: Math.floor(i / GRID_SIZE),
 			col: i % GRID_SIZE,
 		})),
+		rng,
 	);
 
 	let clues = GRID_SIZE * GRID_SIZE;
@@ -76,9 +68,12 @@ export type GeneratedPuzzle = {
 	cells: CellState[][];
 };
 
-export function generatePuzzle(difficulty: Difficulty): GeneratedPuzzle {
-	const solution = generateSolution();
-	const puzzle = carvePuzzle(solution, difficulty);
+export function generatePuzzle(
+	difficulty: Difficulty,
+	rng: Rng = defaultRng,
+): GeneratedPuzzle {
+	const solution = generateSolution(rng);
+	const puzzle = carvePuzzle(solution, difficulty, rng);
 	return {
 		puzzle,
 		solution,

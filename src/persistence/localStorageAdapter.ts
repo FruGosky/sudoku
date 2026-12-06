@@ -35,7 +35,7 @@ export const localStorageAdapter: GamePersistencePort = {
 				localStorage.getItem('sudoku.savedGame.v1');
 			if (!raw) return null;
 			const parsed = JSON.parse(raw) as SavedGame | SavedGameV1;
-			if (parsed.version === 2) {
+			if (parsed.version === 2 || parsed.version === 3) {
 				return {
 					...parsed,
 					timerElapsedMs: parsed.timerElapsedMs ?? 0,

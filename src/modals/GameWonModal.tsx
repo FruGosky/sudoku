@@ -17,6 +17,7 @@ export function GameWonModal() {
 	const difficulty = useSudokuStore((s) => s.difficulty);
 	const gameVariant = useSudokuStore((s) => s.gameVariant);
 	const lastWinScore = useSudokuStore((s) => s.lastWinScore);
+	const playMode = useSudokuStore((s) => s.playMode);
 	const { configured, user } = useAuth();
 	const { pendingCount, syncing } = useSyncStatus();
 
@@ -110,7 +111,41 @@ export function GameWonModal() {
 								</>
 							) : null}
 						</Text>
-						{lastWinScore.leaderboardSaved ? (
+						{playMode === 'daily' ? (
+							lastWinScore.dailyForFun ? (
+								<Text size="sm" c="dimmed" ta="center">
+									For fun only — today&apos;s daily score is already locked in.
+								</Text>
+							) : lastWinScore.dailyLeaderboardSaved ? (
+								lastWinScore.dailyPersonalBestImproved ? (
+									<Text size="sm" fw={600} c="teal" ta="center">
+										{lastWinScore.dailyCountedTowardTotal
+											? `Daily saved — ${lastWinScore.dailiesPlayedTotal?.toLocaleString() ?? '1'} dailies completed`
+											: 'New best for today\'s daily leaderboard'}
+									</Text>
+								) : (
+									<Text size="sm" c="dimmed" ta="center">
+										Today&apos;s daily score is on the board.
+									</Text>
+								)
+							) : lastWinScore.leaderboardExcluded ? (
+								<Text size="sm" c="red" ta="center" fw={600}>
+									Admin test run — not saved to the daily board.
+								</Text>
+							) : configured && user ? (
+								<Text size="sm" c="dimmed" ta="center">
+									Saving to today&apos;s daily leaderboard…
+								</Text>
+							) : (
+								<Text size="sm" c="dimmed" ta="center">
+									Sign in to appear on today&apos;s daily leaderboard.
+								</Text>
+							)
+						) : playMode === 'replay' ? (
+							<Text size="sm" c="dimmed" ta="center">
+								Replay run — not submitted to mode or daily leaderboards.
+							</Text>
+						) : lastWinScore.leaderboardSaved ? (
 							lastWinScore.personalBestImproved ? (
 								<Text size="sm" fw={600} c="teal">
 									{lastWinScore.beatPreviousBy === null
@@ -156,7 +191,7 @@ export function GameWonModal() {
 						View board
 					</Button>
 					<Button onClick={playAgain} fullWidth>
-						Play again
+						{playMode === 'daily' ? 'Try again' : 'Play again'}
 					</Button>
 				</Stack>
 			</EndGameModalShell>

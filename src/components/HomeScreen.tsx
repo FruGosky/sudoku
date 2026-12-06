@@ -17,6 +17,9 @@ export function HomeScreen({
 	onOpenMatchHistory,
 }: Props) {
 	const requestNewGame = useSudokuStore((s) => s.requestNewGame);
+	const openDailyHub = useSudokuStore((s) => s.openDailyHub);
+	const replayNotice = useSudokuStore((s) => s.replayNotice);
+	const clearReplayNotice = useSudokuStore((s) => s.clearReplayNotice);
 	const { user } = useAuth();
 	const playerName = usePlayerName();
 	const { profile, needsUsername } = useAccountProfile();
@@ -39,6 +42,14 @@ export function HomeScreen({
 				<Text size="sm" c="dimmed" className="home-screen__lede">
 					Classic and Killer puzzles — chase your best score.
 				</Text>
+				{replayNotice ? (
+					<Text size="sm" c="red" mb="xs">
+						{replayNotice}{' '}
+						<UnstyledButton type="button" onClick={clearReplayNotice}>
+							Dismiss
+						</UnstyledButton>
+					</Text>
+				) : null}
 
 				<div className="home-screen__center">
 					<Paper className="home-screen__profile" radius="lg" withBorder>
@@ -110,8 +121,16 @@ export function HomeScreen({
 					<Button
 						size="lg"
 						fullWidth
-						onClick={requestNewGame}
+						onClick={openDailyHub}
 						className="home-screen__cta"
+					>
+						Daily puzzle
+					</Button>
+					<Button
+						size="md"
+						fullWidth
+						variant="light"
+						onClick={requestNewGame}
 					>
 						New game
 					</Button>

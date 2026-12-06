@@ -30,6 +30,13 @@ export type WinScoreSnapshot = ScoreBreakdown & {
 	beatPreviousBy: number | null;
 	/** Admin testing tools were used on this run. */
 	leaderboardExcluded?: boolean;
+	/** Present when the win was on today's daily puzzle. */
+	dailyLeaderboardSaved?: boolean;
+	dailyPersonalBestImproved?: boolean;
+	dailyCountedTowardTotal?: boolean;
+	dailiesPlayedTotal?: number | null;
+	/** Today's daily already scored; this win was for fun only. */
+	dailyForFun?: boolean;
 };
 
 function clamp(value: number, min: number, max: number): number {

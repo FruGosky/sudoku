@@ -42,5 +42,7 @@ export function routeFromStore(
 
 	if (onGameBoard) return { kind: 'game' };
 
+	if (state.screen === 'daily') return { kind: 'daily' };
+
 	return { kind: 'home' };
 }

@@ -4,6 +4,7 @@ import {
 } from '@/cloud/avatar/resolveAvatarUrl';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
+import { fetchDailiesPlayedStandingRank } from '@/cloud/dailyRemote';
 import { fetchPublicProfile, type PublicProfile } from '@/cloud/profiles';
 import { cloudSync } from '@/cloud/sync/cloudSync';
 import {
@@ -51,6 +52,8 @@ export type PlayerProfileSnapshot = {
 	loading: boolean;
 	globalBest: LeaderboardEntry | null;
 	globalRank: number | null;
+	dailiesPlayed: number | null;
+	dailiesPlayedRank: number | null;
 	boardRows: ProfileBoardRow[];
 };
 
@@ -65,6 +68,8 @@ const EMPTY: PlayerProfileSnapshot = {
 	loading: false,
 	globalBest: null,
 	globalRank: null,
+	dailiesPlayed: null,
+	dailiesPlayedRank: null,
 	boardRows: ALL_GAME_BOARDS.map((b) => ({ ...b, entry: null, rank: null })),
 };
 
@@ -121,9 +126,13 @@ export function usePlayerProfile(
 		null,
 	);
 	const [loadingCloud, setLoadingCloud] = useState(false);
+	const [dailiesPlayedRank, setDailiesPlayedRank] = useState<number | null>(
+		null,
+	);
 
 	useLayoutEffect(() => {
 		setPublicProfile(null);
+		setDailiesPlayedRank(null);
 	}, [cloudUserId]);
 
 	useEffect(() => {
@@ -151,6 +160,8 @@ export function usePlayerProfile(
 				globalBest,
 				globalRank:
 					globalBest !== null ? globalStandingRank(pool, identity) : null,
+				dailiesPlayed: null,
+				dailiesPlayedRank: null,
 				boardRows: buildBoardRows(userEntries, pool, identity),
 			});
 			return;
@@ -190,6 +201,51 @@ export function usePlayerProfile(
 		};
 	}, [opened, target, isSelf, user?.id, cloudUserId, localName, refreshKey]);
 
+	useEffect(() => {
+		if (!opened || cloudUserId === null) {
+			setDailiesPlayedRank(null);
+			return;
+		}
+
+		const dailiesPlayed = isSelf
+			? profile?.dailies_played
+			: publicProfile?.dailies_played;
+		const updatedAt = isSelf
+			? profile?.updated_at
+			: publicProfile?.updated_at;
+
+		if (
+			typeof dailiesPlayed !== 'number' ||
+			dailiesPlayed <= 0 ||
+			!updatedAt
+		) {
+			setDailiesPlayedRank(null);
+			return;
+		}
+
+		let cancelled = false;
+		void (async () => {
+			const rank = await fetchDailiesPlayedStandingRank(
+				dailiesPlayed,
+				updatedAt,
+			);
+			if (!cancelled) setDailiesPlayedRank(rank);
+		})();
+
+		return () => {
+			cancelled = true;
+		};
+	}, [
+		opened,
+		cloudUserId,
+		isSelf,
+		profile?.dailies_played,
+		profile?.updated_at,
+		publicProfile?.dailies_played,
+		publicProfile?.updated_at,
+		refreshKey,
+	]);
+
 	const cloudSnapshot = useMemo((): PlayerProfileSnapshot | null => {
 		if (cloudUserId === null) return null;
 		const userEntries = cachedEntries ?? [];
@@ -226,6 +282,10 @@ export function usePlayerProfile(
 			globalBest,
 			globalRank:
 				globalBest !== null ? globalStandingRank(rankPool, identity) : null,
+			dailiesPlayed: isSelf
+				? (profile?.dailies_played ?? null)
+				: (publicProfile?.dailies_played ?? null),
+			dailiesPlayedRank,
 			boardRows,
 		};
 	}, [
@@ -237,6 +297,7 @@ export function usePlayerProfile(
 		publicProfile,
 		rankPool,
 		loadingCloud,
+		dailiesPlayedRank,
 	]);
 
 	if (!opened || target === null) return EMPTY;

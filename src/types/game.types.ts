@@ -23,7 +23,9 @@ export type ProfileViewTarget =
 	| { kind: 'self' }
 	| { kind: 'user'; userId: string };
 
-export type AppScreen = 'home' | 'game';
+export type AppScreen = 'home' | 'game' | 'daily';
+
+export type PlayMode = 'free' | 'daily' | 'replay';
 
 export type GameStatus = 'playing' | 'won' | 'lost';
 

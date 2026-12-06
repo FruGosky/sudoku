@@ -9,16 +9,8 @@ import {
 } from '@engine/constants';
 import { buildCageMap } from '@engine/killer/cageMap';
 import type { GeneratedPuzzle } from '@engine/generator';
+import { defaultRng, randomInt, shuffle, type Rng } from '@engine/random';
 import type { Cage, Coord, Difficulty } from '@/types/game.types';
-
-function shuffle<T>(array: T[]): T[] {
-	const copy = [...array];
-	for (let i = copy.length - 1; i > 0; i--) {
-		const j = Math.floor(Math.random() * (i + 1));
-		[copy[i], copy[j]] = [copy[j], copy[i]];
-	}
-	return copy;
-}
 
 function orthNeighbors(row: number, col: number): Coord[] {
 	const out: Coord[] = [];
@@ -48,7 +40,11 @@ function renumberCages(cages: Cage[]): Cage[] {
 }
 
 /** No 1-cell cages: merge into smallest adjacent cage (max size 4). */
-function mergeSingletonCages(cages: Cage[], solution: number[][]): Cage[] {
+function mergeSingletonCages(
+	cages: Cage[],
+	solution: number[][],
+	rng: Rng,
+): Cage[] {
 	let list = cages.map((c) => ({ ...c, cells: [...c.cells] }));
 
 	for (;;) {
@@ -56,7 +52,7 @@ function mergeSingletonCages(cages: Cage[], solution: number[][]): Cage[] {
 		if (!singleton) break;
 
 		const cell = singleton.cells[0];
-		const neighborCages = shuffle(orthNeighbors(cell.row, cell.col))
+		const neighborCages = shuffle(orthNeighbors(cell.row, cell.col), rng)
 			.map((n) => cageContaining(list, n))
 			.filter((c): c is Cage => c !== undefined && c.id !== singleton.id);
 
@@ -87,6 +83,7 @@ function validateCages(cages: Cage[], maxFourCellCages: number): boolean {
 function partitionCages(
 	solution: number[][],
 	maxFourCellCages: number,
+	rng: Rng,
 ): Cage[] {
 	const unassigned = new Set(
 		Array.from({ length: GRID_SIZE * GRID_SIZE }, (_, i) => i),
@@ -96,11 +93,11 @@ function partitionCages(
 	let fourCellsLeft = maxFourCellCages;
 
 	const pickSize = (): number => {
-		if (fourCellsLeft > 0 && Math.random() < 0.12) {
+		if (fourCellsLeft > 0 && rng.next() < 0.12) {
 			fourCellsLeft--;
 			return KILLER_MAX_CAGE_CELLS;
 		}
-		return Math.random() < 0.42 ? 2 : 3;
+		return rng.next() < 0.42 ? 2 : 3;
 	};
 
 	while (unassigned.size > 0) {
@@ -119,7 +116,8 @@ function partitionCages(
 			}
 		}
 
-		const startIndex = [...unassigned][Math.floor(Math.random() * unassigned.size)];
+		const startIndex =
+			[...unassigned][randomInt(rng, 0, unassigned.size - 1)];
 		const startRow = Math.floor(startIndex / GRID_SIZE);
 		const startCol = startIndex % GRID_SIZE;
 
@@ -132,7 +130,7 @@ function partitionCages(
 		const queue = [{ row: startRow, col: startCol }];
 		while (cageCells.length < target && queue.length > 0) {
 			const current = queue.shift()!;
-			const neighbors = shuffle(orthNeighbors(current.row, current.col));
+			const neighbors = shuffle(orthNeighbors(current.row, current.col), rng);
 			for (const n of neighbors) {
 				if (cageCells.length >= target) break;
 				const idx = n.row * GRID_SIZE + n.col;
@@ -177,17 +175,16 @@ function partitionCages(
 		cages.push({ id: cageId++, sum, cells: cageCells });
 	}
 
-	return mergeSingletonCages(cages, solution);
+	return mergeSingletonCages(cages, solution, rng);
 }
 
 function carveKillerGivens(
 	solution: number[][],
 	difficulty: Difficulty,
+	rng: Rng,
 ): number[][] {
 	const range = KILLER_DIFFICULTY_CLUE_RANGES[difficulty];
-	const targetClues =
-		range.min +
-		Math.floor(Math.random() * (range.max - range.min + 1));
+	const targetClues = randomInt(rng, range.min, range.max);
 
 	const puzzle = Array.from({ length: GRID_SIZE }, () =>
 		Array(GRID_SIZE).fill(0),
@@ -198,6 +195,7 @@ function carveKillerGivens(
 			row: Math.floor(i / GRID_SIZE),
 			col: i % GRID_SIZE,
 		})),
+		rng,
 	);
 
 	for (let i = 0; i < targetClues; i++) {
@@ -213,19 +211,22 @@ export type GeneratedKillerPuzzle = GeneratedPuzzle & {
 	cageMap: number[][];
 };
 
-export function generateKillerPuzzle(difficulty: Difficulty): GeneratedKillerPuzzle {
+export function generateKillerPuzzle(
+	difficulty: Difficulty,
+	rng: Rng = defaultRng,
+): GeneratedKillerPuzzle {
 	const maxFourCellCages =
-		Math.random() < 0.5
+		rng.next() < 0.5
 			? 1
 			: Math.min(2, KILLER_MAX_SIZE_FOUR_CAGES_PER_GAME);
 
 	for (let attempt = 0; attempt < 40; attempt++) {
-		const solution = generateSolution();
-		const cages = partitionCages(solution, maxFourCellCages);
+		const solution = generateSolution(rng);
+		const cages = partitionCages(solution, maxFourCellCages, rng);
 		if (!validateCages(cages, maxFourCellCages)) continue;
 
 		const cageMap = buildCageMap(cages);
-		const puzzle = carveKillerGivens(solution, difficulty);
+		const puzzle = carveKillerGivens(solution, difficulty, rng);
 
 		return {
 			puzzle,
@@ -236,11 +237,11 @@ export function generateKillerPuzzle(difficulty: Difficulty): GeneratedKillerPuz
 		};
 	}
 
-	const solution = generateSolution();
-	const cages = partitionCages(solution, 0);
-	const merged = mergeSingletonCages(cages, solution);
+	const solution = generateSolution(rng);
+	const cages = partitionCages(solution, 0, rng);
+	const merged = mergeSingletonCages(cages, solution, rng);
 	const cageMap = buildCageMap(merged);
-	const puzzle = carveKillerGivens(solution, difficulty);
+	const puzzle = carveKillerGivens(solution, difficulty, rng);
 
 	return {
 		puzzle,
@@ -254,11 +255,12 @@ export function generateKillerPuzzle(difficulty: Difficulty): GeneratedKillerPuz
 export function generateGame(
 	variant: GameVariant,
 	difficulty: Difficulty,
+	rng: Rng = defaultRng,
 ): GeneratedKillerPuzzle {
 	if (variant === 'killer') {
-		return generateKillerPuzzle(difficulty);
+		return generateKillerPuzzle(difficulty, rng);
 	}
-	const classic = generatePuzzle(difficulty);
+	const classic = generatePuzzle(difficulty, rng);
 	return {
 		...classic,
 		cages: [],

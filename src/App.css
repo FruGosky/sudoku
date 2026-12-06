@@ -1378,3 +1378,34 @@ body.game-over-fx .app-shell {
     gap: 0.5rem;
   }
 }
+
+.daily-screen {
+  padding-block: 0.25rem 1rem;
+}
+
+.daily-screen__hero {
+  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6));
+}
+
+.daily-screen__player-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: light-dark(var(--mantine-color-blue-7), var(--mantine-color-blue-3));
+  cursor: pointer;
+  text-align: left;
+}
+
+.daily-screen__player-link:hover {
+  text-decoration: underline;
+}
+
+.daily-leaderboard-row--self {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-teal-1) 55%, transparent),
+    color-mix(in srgb, var(--mantine-color-teal-9) 35%, var(--mantine-color-dark-6))
+  ) !important;
+}

@@ -1,3 +1,4 @@
+import type { PuzzleSnapshot } from '@matchHistory/puzzleSnapshot';
 import type { MatchScoreSnapshot } from '@scoring/matchScoreSnapshot';
 import type { Difficulty, GameVariant } from '@/types/game.types';
 
@@ -5,6 +6,8 @@ export type MatchOutcome = 'won' | 'lost';
 
 export type MatchHistoryEntry = {
 	id: string;
+	/** Postgres row id — used in /replay/<id> share links. */
+	serverId?: string;
 	playerName: string | null;
 	gameVariant: GameVariant;
 	difficulty: Difficulty;
@@ -14,6 +17,7 @@ export type MatchHistoryEntry = {
 	solvedCount: number;
 	score: MatchScoreSnapshot | null;
 	finishedAt: string;
+	puzzleSnapshot: PuzzleSnapshot | null;
 };
 
 export type AppendMatchInput = {
@@ -25,6 +29,7 @@ export type AppendMatchInput = {
 	solvedCount: number;
 	score: MatchScoreSnapshot | null;
 	finishedAt?: string;
+	puzzleSnapshot?: PuzzleSnapshot | null;
 };
 
 /** Local adapter today; swap implementation when a history API exists. */

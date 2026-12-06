@@ -1,9 +1,11 @@
+import type { PuzzleSnapshot } from '@matchHistory/puzzleSnapshot';
 import type {
 	Cage,
 	CellState,
 	Difficulty,
 	GameStatus,
 	GameVariant,
+	PlayMode,
 } from '@/types/game.types';
 
 export type SavedGameV1 = {
@@ -19,9 +21,14 @@ export type SavedGameV1 = {
 };
 
 export type SavedGame = {
-	version: 2;
+	version: 2 | 3;
 	difficulty: Difficulty;
 	gameVariant: GameVariant;
+	playMode?: PlayMode;
+	/** Warsaw daily period id when playMode is daily. */
+	dailyId?: string;
+	/** When false, today's daily win does not post to the leaderboard. */
+	dailyScoreEligible?: boolean;
 	cells: CellState[][];
 	solution: number[][];
 	cages: Cage[];
@@ -34,6 +41,8 @@ export type SavedGame = {
 	timerElapsedMs: number;
 	/** Set when admin testing tools were used — win does not post to leaderboard. */
 	leaderboardExcluded?: boolean;
+	/** Starting layout for replay / match history. */
+	puzzleSnapshot?: PuzzleSnapshot;
 };
 
 export interface GamePersistencePort {
