@@ -51,7 +51,7 @@ export async function addAppAdminEmail(
 
 	const { error } = await supabase
 		.from('app_admin_emails')
-		.insert({ email });
+		.insert({ email, is_owner: false });
 
 	if (error) {
 		if (error.code === '23505') {

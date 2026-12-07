@@ -1,5 +1,6 @@
 import type { AppRoute } from '@/routing/appRoutes';
 import type {
+	AdminView,
 	AppScreen,
 	CellState,
 	GameModal,
@@ -11,7 +12,7 @@ type RouteStoreSlice = {
 	cells: CellState[][];
 	isGenerating: boolean;
 	profileTarget: ProfileViewTarget | null;
-	adminPanelOpen: boolean;
+	adminView: AdminView | null;
 	openedModal: GameModal;
 };
 
@@ -32,7 +33,8 @@ export function routeFromStore(
 		if (userId) return { kind: 'profile', userId };
 	}
 
-	if (state.adminPanelOpen) return { kind: 'admin' };
+	if (state.adminView === 'users') return { kind: 'adminUsers' };
+	if (state.adminView === 'emails') return { kind: 'admin' };
 
 	const onGameBoard =
 		state.screen === 'game' &&

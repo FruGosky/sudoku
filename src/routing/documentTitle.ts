@@ -22,6 +22,8 @@ export function buildDocumentTitle(
 			return `${brand} · Daily`;
 		case 'admin':
 			return `${brand} · Admin`;
+		case 'adminUsers':
+			return `${brand} · Users`;
 		case 'replay':
 			return `${brand} · Replay`;
 		case 'game':

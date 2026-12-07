@@ -4,7 +4,8 @@ export type AppRoute =
 	| { kind: 'game' }
 	| { kind: 'profile'; userId: string }
 	| { kind: 'replay'; matchId: string }
-	| { kind: 'admin' };
+	| { kind: 'admin' }
+	| { kind: 'adminUsers' };
 
 const PROFILE_SEGMENT = /^\/profile\/([^/]+)\/?$/;
 const REPLAY_SEGMENT = /^\/replay\/([^/]+)\/?$/;
@@ -31,6 +32,8 @@ export function parseAppRoute(
 	if (path === '/' || path === '') return { kind: 'home' };
 	if (path === '/game' || path === '/game/') return { kind: 'game' };
 	if (path === '/daily' || path === '/daily/') return { kind: 'daily' };
+	if (path === '/admin/users' || path === '/admin/users/')
+		return { kind: 'adminUsers' };
 	if (path === '/admin' || path === '/admin/') return { kind: 'admin' };
 	const replayMatch = REPLAY_SEGMENT.exec(path);
 	if (replayMatch) {
@@ -62,6 +65,7 @@ export function buildAppPath(
 	if (route.kind === 'game') segment = 'game';
 	else if (route.kind === 'daily') segment = 'daily';
 	else if (route.kind === 'admin') segment = 'admin';
+	else if (route.kind === 'adminUsers') segment = 'admin/users';
 	else if (route.kind === 'replay')
 		segment = `replay/${encodeURIComponent(route.matchId)}`;
 	else segment = `profile/${encodeURIComponent(route.userId)}`;

@@ -3,6 +3,7 @@ import {
 	isPermanentAdminEmail,
 } from '@/admin/adminEmails';
 import { addAppAdminEmail, fetchAppAdminEmails } from '@/cloud/appAdminEmails';
+import { ensureMyOwnerAdminRecord } from '@/cloud/profileStaffRole';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { isSupabaseConfigured } from '@/cloud/env';
 import {
@@ -63,7 +64,11 @@ export function AdminAccessProvider({ children }: { children: ReactNode }) {
 	useEffect(() => {
 		if (!ready || !user?.email) return;
 		if (!isPermanentAdminEmail(user.email)) return;
-		void addAppAdminEmail(user.email);
+		const email = user.email;
+		void (async () => {
+			await ensureMyOwnerAdminRecord();
+			await addAppAdminEmail(email);
+		})();
 	}, [ready, user?.email, user?.id]);
 
 	const userEmail = user?.email?.trim().toLowerCase() ?? null;

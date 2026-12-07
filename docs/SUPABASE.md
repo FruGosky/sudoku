@@ -19,6 +19,7 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
    - [`20251206140000_match_history_puzzle_snapshot.sql`](../supabase/migrations/20251206140000_match_history_puzzle_snapshot.sql) (replay layouts on `match_history`)
    - [`20251206150000_daily_score_one_attempt.sql`](../supabase/migrations/20251206150000_daily_score_one_attempt.sql) (one scored daily per day; no score updates)
    - [`20251207140000_admin_leaderboard_delete.sql`](../supabase/migrations/20251207140000_admin_leaderboard_delete.sql) (admins can remove leaderboard rows in-game)
+   - Admin users list + pagination + profile staff badges (migrations `20251207153000` … `20251207170000`)
 
 **Admin model**
 
@@ -26,6 +27,14 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
 |--------|------|
 | `VITE_ADMIN_EMAILS` (`.env.local` + GitHub Actions secret `VITE_ADMIN_EMAILS`) | **Permanent** admins — always see admin UI after deploy; listed on **Admins** page |
 | `app_admin_emails` table | **Extra** admins — add/remove via **Admins** (`/admin`) in the game |
+
+**Owner badges on profiles** use `app_owner_emails` (same emails as `VITE_ADMIN_EMAILS`). Seed once:
+
+```sql
+insert into public.app_owner_emails (email) values
+  ('you@example.com')
+on conflict (email) do nothing;
+```
 
 Permanent admins are mirrored into Supabase on sign-in (so profile/avatar edits work). **Bootstrap once** in SQL if mirror fails:
 

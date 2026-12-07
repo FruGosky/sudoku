@@ -1,3 +1,4 @@
+import { IconArrowDownload } from '@icons/UiIcons';
 import { usePwaInstall } from '@/pwa/usePwaInstall';
 import { ActionIcon, Tooltip } from '@mantine/core';
 
@@ -26,27 +27,8 @@ export function InstallAppButton() {
 				aria-label="Install Sudoku app"
 				className="install-app-button"
 			>
-				<InstallGlyph />
+				<IconArrowDownload />
 			</ActionIcon>
 		</Tooltip>
-	);
-}
-
-function InstallGlyph() {
-	return (
-		<svg
-			width="20"
-			height="20"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			aria-hidden
-		>
-			<path d="M12 3v12M7 10l5 5 5-5" />
-			<path d="M5 21h14" />
-		</svg>
 	);
 }

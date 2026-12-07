@@ -23,6 +23,8 @@ export type ProfileViewTarget =
 	| { kind: 'self' }
 	| { kind: 'user'; userId: string };
 
+export type AdminView = 'emails' | 'users';
+
 export type AppScreen = 'home' | 'game' | 'daily';
 
 export type PlayMode = 'free' | 'daily' | 'replay';

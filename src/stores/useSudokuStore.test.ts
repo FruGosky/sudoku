@@ -179,6 +179,18 @@ describe('useSudokuStore', () => {
 		expect(useSudokuStore.getState().profileTarget).toEqual({ kind: 'self' });
 	});
 
+	it('clears admin view when opening profile from account menu', () => {
+		useSudokuStore.setState({
+			screen: 'home',
+			cells: [],
+			adminView: 'users',
+		});
+		useSudokuStore.getState().requestOpenProfile({ kind: 'self' });
+		const state = useSudokuStore.getState();
+		expect(state.adminView).toBeNull();
+		expect(state.profileTarget).toEqual({ kind: 'self' });
+	});
+
 	it('abandons game and opens profile when confirmed', () => {
 		seedPlayingClassic();
 		const target = { kind: 'user' as const, userId: 'abc' };

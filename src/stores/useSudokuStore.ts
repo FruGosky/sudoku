@@ -48,6 +48,7 @@ import { getPlayerName } from '@/player/playerName';
 import { displayElapsedMs, freezeTimer } from '@utils/formatElapsed';
 import { create } from 'zustand';
 import type {
+	AdminView,
 	AppScreen,
 	Cage,
 	CellState,
@@ -178,7 +179,7 @@ type SudokuState = {
 	leaderboardExcluded: boolean;
 	profileTarget: ProfileViewTarget | null;
 	leaveForProfileTarget: ProfileViewTarget | null;
-	adminPanelOpen: boolean;
+	adminView: AdminView | null;
 	profileReturnScreen: AppScreen | null;
 	playMode: PlayMode;
 	activeDailyId: string | null;
@@ -204,6 +205,7 @@ type SudokuState = {
 	cancelLeaveForProfile: () => void;
 	closeProfile: () => void;
 	openAdminPanel: () => void;
+	openAdminUsers: () => void;
 	closeAdminPanel: () => void;
 	setDifficulty: (difficulty: Difficulty) => void;
 	setGameVariant: (variant: GameVariant) => void;
@@ -270,7 +272,7 @@ function homeIdleState(): Partial<SudokuState> {
 	return {
 		screen: 'home',
 		profileTarget: null,
-		adminPanelOpen: false,
+		adminView: null,
 		replayNotice: null,
 		...clearedBoardState(),
 	};
@@ -280,7 +282,7 @@ function dailyHubState(): Partial<SudokuState> {
 	return {
 		screen: 'daily',
 		profileTarget: null,
-		adminPanelOpen: false,
+		adminView: null,
 		...clearedBoardState(),
 	};
 }
@@ -365,7 +367,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	leaderboardExcluded: false,
 	profileTarget: null,
 	leaveForProfileTarget: null,
-	adminPanelOpen: false,
+	adminView: null,
 	profileReturnScreen: null,
 	playMode: 'free',
 	activeDailyId: null,
@@ -553,7 +555,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			activeDailyId: null,
 			replayNotice: null,
 			profileTarget: null,
-			adminPanelOpen: false,
+			adminView: null,
 			...freshBoardFields(snapshot),
 			screen: 'game',
 			selectedCell: null,
@@ -611,6 +613,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		set({
 			profileTarget: target,
 			profileReturnScreen: screen === 'home' ? null : screen,
+			adminView: null,
 		});
 	},
 
@@ -624,24 +627,33 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			set({
 				...homeIdleState(),
 				profileTarget: target,
-				adminPanelOpen: false,
+				adminView: null,
 			});
 			return;
 		}
-		set({ profileTarget: target, adminPanelOpen: false });
+		set({ profileTarget: target, adminView: null });
 	},
 
 	openAdminPanel: () => {
 		if (hasActiveGameBoard(get())) {
 			gamePersistence.clear();
-			set({ ...homeIdleState(), profileTarget: null, adminPanelOpen: true });
+			set({ ...homeIdleState(), profileTarget: null, adminView: 'emails' });
 			return;
 		}
-		set({ profileTarget: null, adminPanelOpen: true });
+		set({ profileTarget: null, adminView: 'emails' });
+	},
+
+	openAdminUsers: () => {
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+			set({ ...homeIdleState(), profileTarget: null, adminView: 'users' });
+			return;
+		}
+		set({ profileTarget: null, adminView: 'users' });
 	},
 
 	closeAdminPanel: () => {
-		set({ adminPanelOpen: false });
+		set({ adminView: null });
 	},
 
 	confirmLeaveForProfile: () => {
@@ -656,6 +668,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			openedModal: null,
 			leaveForProfileTarget: null,
 			profileTarget: target,
+			adminView: null,
 		});
 	},
 
@@ -685,7 +698,7 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		}
 		set({
 			profileTarget: null,
-			adminPanelOpen: false,
+			adminView: null,
 			profileReturnScreen: null,
 		});
 	},

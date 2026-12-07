@@ -16,6 +16,9 @@ describe('appRoutes', () => {
 			matchId: 'abc-123',
 		});
 		expect(parseAppRoute('/admin', '/')).toEqual({ kind: 'admin' });
+		expect(parseAppRoute('/admin/users', '/')).toEqual({
+			kind: 'adminUsers',
+		});
 		expect(parseAppRoute('/profile/user-1', '/')).toEqual({
 			kind: 'profile',
 			userId: 'user-1',
@@ -41,6 +44,7 @@ describe('appRoutes', () => {
 			'/replay/x',
 		);
 		expect(buildAppPath({ kind: 'admin' }, '/')).toBe('/admin');
+		expect(buildAppPath({ kind: 'adminUsers' }, '/')).toBe('/admin/users');
 		expect(
 			buildAppPath({ kind: 'profile', userId: 'x/y' }, '/'),
 		).toBe('/profile/x%2Fy');

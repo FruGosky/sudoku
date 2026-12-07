@@ -1,6 +1,7 @@
 import { useIsAdmin } from '@/admin/useIsAdmin';
 import { ProfileAvatarUpload } from '@components/ProfileAvatarUpload';
 import { ProfileDisplayName } from '@components/ProfileDisplayName';
+import { ProfileStaffRoleBadge } from '@components/ProfileStaffRoleBadge';
 import { MatchHistoryTable } from '@components/MatchHistoryTable';
 import { formatGameModeLine } from '@/constants/gameLabels';
 import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
@@ -95,6 +96,11 @@ export function ProfileScreen({ target }: Props) {
 
 	const bumpProfile = () => setProfileRefreshKey((k) => k + 1);
 
+	const staffBadgeRole =
+		profile.staffRole === 'owner' || profile.staffRole === 'admin'
+			? profile.staffRole
+			: null;
+
 	return (
 		<div className="profile-screen">
 			<Stack gap="lg">
@@ -136,11 +142,22 @@ export function ProfileScreen({ target }: Props) {
 										profile.isSelf ? undefined : profile.userId ?? undefined
 									}
 									onSaved={profile.isSelf ? undefined : bumpProfile}
+									staffRole={profile.staffRole}
 								/>
 							) : (
-								<Text fw={700} size="xl" lineClamp={2}>
-									{profile.displayName}
-								</Text>
+								<Group
+									gap={6}
+									wrap="nowrap"
+									align="center"
+									className="profile-screen__name-with-badge"
+								>
+									{staffBadgeRole ? (
+										<ProfileStaffRoleBadge role={staffBadgeRole} />
+									) : null}
+									<Text fw={700} size="xl" lineClamp={2}>
+										{profile.displayName}
+									</Text>
+								</Group>
 							)}
 							{!profile.isGlobalRanks && profile.isSelf ? (
 								<Text size="sm" c="dimmed">

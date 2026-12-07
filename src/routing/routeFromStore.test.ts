@@ -10,7 +10,7 @@ describe('routeFromStore', () => {
 					cells: [],
 					isGenerating: false,
 					profileTarget: null,
-					adminPanelOpen: false,
+					adminView: null,
 					openedModal: null,
 				},
 				'me',
@@ -24,7 +24,7 @@ describe('routeFromStore', () => {
 					cells: [],
 					isGenerating: false,
 					profileTarget: null,
-					adminPanelOpen: true,
+					adminView: 'emails',
 					openedModal: null,
 				},
 				undefined,
@@ -34,11 +34,25 @@ describe('routeFromStore', () => {
 		expect(
 			routeFromStore(
 				{
+					screen: 'home',
+					cells: [],
+					isGenerating: false,
+					profileTarget: null,
+					adminView: 'users',
+					openedModal: null,
+				},
+				undefined,
+			),
+		).toEqual({ kind: 'adminUsers' });
+
+		expect(
+			routeFromStore(
+				{
 					screen: 'game',
 					cells: [[{ given: 1, value: null, isLocked: false, isWrong: false, notes: [] }]],
 					isGenerating: false,
 					profileTarget: null,
-					adminPanelOpen: false,
+					adminView: null,
 					openedModal: null,
 				},
 				undefined,
@@ -52,7 +66,7 @@ describe('routeFromStore', () => {
 					cells: [],
 					isGenerating: false,
 					profileTarget: { kind: 'user', userId: 'u1' },
-					adminPanelOpen: false,
+					adminView: null,
 					openedModal: null,
 				},
 				undefined,

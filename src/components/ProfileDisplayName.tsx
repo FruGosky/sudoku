@@ -7,6 +7,8 @@ import {
 	normalizePlayerName,
 	PLAYER_NAME_MAX_LENGTH,
 } from '@/player/playerName';
+import type { AdminUserRole } from '@/admin/adminUserRole';
+import { ProfileStaffRoleBadge } from '@components/ProfileStaffRoleBadge';
 import { useAuth } from '@/cloud/auth/useAuth';
 import {
 	ActionIcon,
@@ -24,6 +26,7 @@ type Props = {
 	/** Save to another user's profile (admin). */
 	subjectUserId?: string;
 	onSaved?: () => void;
+	staffRole?: AdminUserRole | null;
 };
 
 export function ProfileDisplayName({
@@ -32,7 +35,10 @@ export function ProfileDisplayName({
 	showYouLabel = true,
 	subjectUserId,
 	onSaved,
+	staffRole = null,
 }: Props) {
+	const badgeRole =
+		staffRole === 'owner' || staffRole === 'admin' ? staffRole : null;
 	const { user } = useAuth();
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(displayName);
@@ -77,7 +83,7 @@ export function ProfileDisplayName({
 	}
 
 	return (
-		<Group gap="xs" wrap="nowrap" align="flex-start" className="profile-screen__name-row">
+		<Group gap="xs" wrap="nowrap" align="center" className="profile-screen__name-row">
 			{editing ? (
 				<TextInput
 					ref={inputRef}
@@ -107,15 +113,28 @@ export function ProfileDisplayName({
 				/>
 			) : (
 				<>
-					<Text fw={700} size="xl" lineClamp={2} className="profile-screen__name">
-						{displayName}
-						{showYouLabel ? (
-							<Text span size="sm" c="dimmed" fw={500}>
-								{' '}
-								(you)
-							</Text>
-						) : null}
-					</Text>
+					<Group
+						gap={6}
+						wrap="nowrap"
+						align="center"
+						className="profile-screen__name-with-badge"
+					>
+						{badgeRole ? <ProfileStaffRoleBadge role={badgeRole} /> : null}
+						<Text
+							fw={700}
+							size="xl"
+							lineClamp={2}
+							className="profile-screen__name"
+						>
+							{displayName}
+							{showYouLabel ? (
+								<Text span size="sm" c="dimmed" fw={500}>
+									{' '}
+									(you)
+								</Text>
+							) : null}
+						</Text>
+					</Group>
 					<ActionIcon
 						variant="subtle"
 						size="md"

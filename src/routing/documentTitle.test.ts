@@ -15,6 +15,9 @@ describe('buildDocumentTitle', () => {
 		expect(buildDocumentTitle({ kind: 'admin' })).toBe(
 			`${DOCUMENT_TITLE_BRAND} · Admin`,
 		);
+		expect(buildDocumentTitle({ kind: 'adminUsers' })).toBe(
+			`${DOCUMENT_TITLE_BRAND} · Users`,
+		);
 		expect(buildDocumentTitle({ kind: 'replay', matchId: 'x' })).toBe(
 			`${DOCUMENT_TITLE_BRAND} · Replay`,
 		);

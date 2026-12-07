@@ -10,6 +10,7 @@ import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
 import { LeaderboardModal } from '@modals/LeaderboardModal';
 import { AdminEmailsScreen } from '@components/AdminEmailsScreen';
+import { AdminUsersScreen } from '@components/AdminUsersScreen';
 import { ProfileScreen } from '@components/ProfileScreen';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { EmailAuthModal } from '@modals/EmailAuthModal';
@@ -49,8 +50,9 @@ export default function App() {
 		(s) => s.openProfileFromLeaderboard,
 	);
 	const closeProfile = useSudokuStore((s) => s.closeProfile);
-	const adminPanelOpen = useSudokuStore((s) => s.adminPanelOpen);
+	const adminView = useSudokuStore((s) => s.adminView);
 	const openAdminPanel = useSudokuStore((s) => s.openAdminPanel);
+	const openAdminUsers = useSudokuStore((s) => s.openAdminUsers);
 	const closeAdminPanel = useSudokuStore((s) => s.closeAdminPanel);
 	const { passwordRecovery } = useAuth();
 	const [editPlayerName, setEditPlayerName] = useState(false);
@@ -91,7 +93,7 @@ export default function App() {
 	}
 
 	const showProfile = profileTarget !== null;
-	const showAdmin = adminPanelOpen;
+	const showAdmin = adminView !== null;
 	const onHome = screen === 'home' && !showProfile && !showAdmin;
 	const onDaily = screen === 'daily' && !showProfile && !showAdmin;
 	const onHub = onHome || onDaily;
@@ -180,7 +182,7 @@ export default function App() {
 							) : null}
 							{showAdmin ? (
 								<Title order={2} className="app-brand__profile-title">
-									Admins
+									{adminView === 'users' ? 'Users' : 'Admins'}
 								</Title>
 							) : showProfile ? (
 								<Title order={2} className="app-brand__profile-title">
@@ -233,6 +235,7 @@ export default function App() {
 								}
 								onOpenEmailAuth={() => setEmailAuthOpen(true)}
 								onOpenAdmin={() => openAdminPanel()}
+								onOpenAdminUsers={() => openAdminUsers()}
 							/>
 						</Group>
 					</Group>
@@ -241,9 +244,7 @@ export default function App() {
 					) : null}
 					</header>
 
-					{showAdmin ? (
-						<AdminEmailsScreen />
-					) : showProfile && profileTarget ? (
+					{showProfile && profileTarget ? (
 						<ProfileScreen
 							key={
 								profileTarget.kind === 'user'
@@ -252,6 +253,10 @@ export default function App() {
 							}
 							target={profileTarget}
 						/>
+					) : showAdmin && adminView === 'users' ? (
+						<AdminUsersScreen />
+					) : showAdmin ? (
+						<AdminEmailsScreen />
 					) : onHome ? (
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}

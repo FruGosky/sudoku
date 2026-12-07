@@ -6,6 +6,11 @@ import { useAuth } from '@/cloud/auth/useAuth';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { fetchDailiesPlayedStandingRank } from '@/cloud/dailyRemote';
 import { fetchPublicProfile, type PublicProfile } from '@/cloud/profiles';
+import { fetchProfileStaffRole } from '@/cloud/profileStaffRole';
+import {
+	resolveProfileStaffRole,
+	type AdminUserRole,
+} from '@/admin/adminUserRole';
 import { cloudSync } from '@/cloud/sync/cloudSync';
 import {
 	getUserLeaderboardEntries,
@@ -55,6 +60,7 @@ export type PlayerProfileSnapshot = {
 	dailiesPlayed: number | null;
 	dailiesPlayedRank: number | null;
 	boardRows: ProfileBoardRow[];
+	staffRole: AdminUserRole | null;
 };
 
 const EMPTY: PlayerProfileSnapshot = {
@@ -71,6 +77,7 @@ const EMPTY: PlayerProfileSnapshot = {
 	dailiesPlayed: null,
 	dailiesPlayedRank: null,
 	boardRows: ALL_GAME_BOARDS.map((b) => ({ ...b, entry: null, rank: null })),
+	staffRole: null,
 };
 
 function buildBoardRows(
@@ -129,10 +136,12 @@ export function usePlayerProfile(
 	const [dailiesPlayedRank, setDailiesPlayedRank] = useState<number | null>(
 		null,
 	);
+	const [staffRole, setStaffRole] = useState<AdminUserRole | null>(null);
 
 	useLayoutEffect(() => {
 		setPublicProfile(null);
 		setDailiesPlayedRank(null);
+		setStaffRole(null);
 	}, [cloudUserId]);
 
 	useEffect(() => {
@@ -163,6 +172,7 @@ export function usePlayerProfile(
 				dailiesPlayed: null,
 				dailiesPlayedRank: null,
 				boardRows: buildBoardRows(userEntries, pool, identity),
+				staffRole: null,
 			});
 			return;
 		}
@@ -182,11 +192,18 @@ export function usePlayerProfile(
 				if (cancelled) return;
 				setRankPool(pool);
 
-				const otherProfile = isSelf
-					? null
-					: await fetchPublicProfile(cloudUserId);
+				const [otherProfile, serverStaffRole] = await Promise.all([
+					isSelf ? Promise.resolve(null) : fetchPublicProfile(cloudUserId),
+					fetchProfileStaffRole(cloudUserId),
+				]);
 				if (cancelled) return;
 				setPublicProfile(otherProfile);
+				setStaffRole(
+					resolveProfileStaffRole(
+						serverStaffRole,
+						isSelf ? user?.email : null,
+					),
+				);
 
 				await refreshUserLeaderboardEntries(cloudUserId, {
 					force: refreshKey > 0,
@@ -287,6 +304,7 @@ export function usePlayerProfile(
 				: (publicProfile?.dailies_played ?? null),
 			dailiesPlayedRank,
 			boardRows,
+			staffRole,
 		};
 	}, [
 		cloudUserId,
@@ -298,6 +316,7 @@ export function usePlayerProfile(
 		rankPool,
 		loadingCloud,
 		dailiesPlayedRank,
+		staffRole,
 	]);
 
 	if (!opened || target === null) return EMPTY;

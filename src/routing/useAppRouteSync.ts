@@ -56,10 +56,20 @@ function applyRouteToStore(
 	if (route.kind === 'admin') {
 		if (!isAdmin) {
 			writeHistory({ kind: 'home' }, 'replace');
-			if (store.adminPanelOpen) store.closeAdminPanel();
+			if (store.adminView) store.closeAdminPanel();
 			return;
 		}
-		if (!store.adminPanelOpen) store.openAdminPanel();
+		if (store.adminView !== 'emails') store.openAdminPanel();
+		return;
+	}
+
+	if (route.kind === 'adminUsers') {
+		if (!isAdmin) {
+			writeHistory({ kind: 'home' }, 'replace');
+			if (store.adminView) store.closeAdminPanel();
+			return;
+		}
+		if (store.adminView !== 'users') store.openAdminUsers();
 		return;
 	}
 
@@ -76,7 +86,7 @@ function applyRouteToStore(
 	}
 
 	if (route.kind === 'daily') {
-		if (store.screen === 'daily' && !store.profileTarget && !store.adminPanelOpen) {
+		if (store.screen === 'daily' && !store.profileTarget && !store.adminView) {
 			return;
 		}
 		store.openDailyHub();
@@ -96,14 +106,14 @@ function applyRouteToStore(
 
 		writeHistory({ kind: 'home' }, 'replace');
 		if (store.profileTarget) store.closeProfile();
-		else if (store.adminPanelOpen) store.closeAdminPanel();
+		else if (store.adminView) store.closeAdminPanel();
 		else if (store.screen === 'game' && store.cells.length > 0) {
 			store.confirmLeaveHome();
 		}
 		return;
 	}
 
-	if (store.adminPanelOpen) {
+	if (store.adminView) {
 		store.closeAdminPanel();
 		return;
 	}

@@ -3,7 +3,7 @@ import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { signInWithGoogle, signOut } from '@/cloud/auth/session';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
-import { IconMoon, IconSun } from '@icons/UiIcons';
+import { IconMoon, IconPerson, IconSun } from '@icons/UiIcons';
 import { usePlayerName } from '@/player/playerName';
 import {
 	Avatar,
@@ -20,27 +20,15 @@ type Props = {
 	onOpenProfile: () => void;
 	onOpenEmailAuth: () => void;
 	onOpenAdmin?: () => void;
+	onOpenAdminUsers?: () => void;
 };
-
-function GuestAvatarGlyph() {
-	return (
-		<svg
-			width="20"
-			height="20"
-			viewBox="0 0 24 24"
-			fill="currentColor"
-			aria-hidden
-		>
-			<path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
-		</svg>
-	);
-}
 
 export function UserAccountMenu({
 	onOpenMatchHistory,
 	onOpenProfile,
 	onOpenEmailAuth,
 	onOpenAdmin,
+	onOpenAdminUsers,
 }: Props) {
 	const { configured, user } = useAuth();
 	const isAdmin = useIsAdmin();
@@ -95,7 +83,7 @@ export function UserAccountMenu({
 						variant={user && avatarUrl ? 'filled' : 'light'}
 						className="account-menu__avatar"
 					>
-						{avatarFallback ?? <GuestAvatarGlyph />}
+						{avatarFallback ?? <IconPerson />}
 					</Avatar>
 				</UnstyledButton>
 			</Menu.Target>
@@ -120,6 +108,10 @@ export function UserAccountMenu({
 				<Menu.Item onClick={onOpenProfile}>Profile</Menu.Item>
 
 				<Menu.Item onClick={onOpenMatchHistory}>Match history</Menu.Item>
+
+				{isAdmin && user && onOpenAdminUsers ? (
+					<Menu.Item onClick={onOpenAdminUsers}>Users</Menu.Item>
+				) : null}
 
 				{isAdmin && user && onOpenAdmin ? (
 					<Menu.Item onClick={onOpenAdmin}>Admins</Menu.Item>
