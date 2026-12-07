@@ -5,6 +5,7 @@ import { useAuth } from '@/cloud/auth/useAuth';
 import { useHomeBestScore } from '@/cloud/hooks/useHomeBestScore';
 import { usePlayerName } from '@/player/playerName';
 import { useSudokuStore } from '@stores/useSudokuStore';
+import { formatScorePoints } from '@utils/formatScore';
 import { Button, Paper, Text, UnstyledButton } from '@mantine/core';
 
 type Props = {
@@ -102,14 +103,14 @@ export function HomeScreen({
 									className="home-screen__best-score"
 									aria-label={
 										bestScore !== null
-											? `Best overall score ${bestScore}`
+											? `Best overall score ${formatScorePoints(bestScore)}`
 											: 'No best score yet'
 									}
 								>
 									{bestLoading
 										? '…'
 										: bestScore !== null
-											? bestScore.toLocaleString()
+											? formatScorePoints(bestScore)
 											: '—'}
 								</Text>
 							</div>
