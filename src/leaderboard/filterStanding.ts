@@ -20,13 +20,16 @@ export function formatLeaderboardFilterScope(filter: LeaderboardFilter): string 
 	if (gameVariant === 'all' && difficulty === 'all') {
 		return 'all modes';
 	}
-	if (gameVariant === 'all') {
+	if (gameVariant === 'all' && difficulty !== 'all') {
 		return `all modes · ${DIFFICULTY_LABELS[difficulty]}`;
 	}
-	if (difficulty === 'all') {
+	if (difficulty === 'all' && gameVariant !== 'all') {
 		return `${VARIANT_LABELS[gameVariant]} · any difficulty`;
 	}
-	return formatGameModeLine(gameVariant, difficulty);
+	if (gameVariant !== 'all' && difficulty !== 'all') {
+		return formatGameModeLine(gameVariant, difficulty);
+	}
+	return 'all modes';
 }
 
 export function bestEntryForFilter(
