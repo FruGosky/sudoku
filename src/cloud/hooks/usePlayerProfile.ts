@@ -227,14 +227,14 @@ export function usePlayerProfile(
 		const dailiesPlayed = isSelf
 			? profile?.dailies_played
 			: publicProfile?.dailies_played;
-		const updatedAt = isSelf
-			? profile?.updated_at
-			: publicProfile?.updated_at;
+		const lastCountedDailyAt = isSelf
+			? profile?.last_counted_daily_at
+			: publicProfile?.last_counted_daily_at;
 
 		if (
 			typeof dailiesPlayed !== 'number' ||
 			dailiesPlayed <= 0 ||
-			!updatedAt
+			!lastCountedDailyAt
 		) {
 			setDailiesPlayedRank(null);
 			return;
@@ -244,7 +244,7 @@ export function usePlayerProfile(
 		void (async () => {
 			const rank = await fetchDailiesPlayedStandingRank(
 				dailiesPlayed,
-				updatedAt,
+				lastCountedDailyAt,
 			);
 			if (!cancelled) setDailiesPlayedRank(rank);
 		})();
@@ -257,9 +257,9 @@ export function usePlayerProfile(
 		cloudUserId,
 		isSelf,
 		profile?.dailies_played,
-		profile?.updated_at,
+		profile?.last_counted_daily_at,
 		publicProfile?.dailies_played,
-		publicProfile?.updated_at,
+		publicProfile?.last_counted_daily_at,
 		refreshKey,
 	]);
 

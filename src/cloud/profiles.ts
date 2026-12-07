@@ -14,13 +14,14 @@ export type ProfileRow = {
 	avatar_source: AvatarSource;
 	google_avatar_url: string | null;
 	dailies_played: number;
+	last_counted_daily_at: string | null;
 };
 
 const PROFILE_COLUMNS =
-	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played';
+	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played, last_counted_daily_at';
 
 const PUBLIC_PROFILE_COLUMNS =
-	'id, display_name, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played';
+	'id, display_name, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played, last_counted_daily_at';
 
 export function mapPublicProfile(data: Record<string, unknown>): PublicProfile {
 	const avatar_path =
@@ -42,6 +43,10 @@ export function mapPublicProfile(data: Record<string, unknown>): PublicProfile {
 			typeof data.dailies_played === 'number' && data.dailies_played >= 0
 				? data.dailies_played
 				: 0,
+		last_counted_daily_at:
+			typeof data.last_counted_daily_at === 'string'
+				? data.last_counted_daily_at
+				: null,
 	};
 }
 
@@ -53,6 +58,7 @@ export type PublicProfile = Pick<
 	| 'avatar_source'
 	| 'google_avatar_url'
 	| 'updated_at'
+	| 'last_counted_daily_at'
 > & {
 	dailies_played: number;
 };
@@ -78,6 +84,10 @@ export function mapProfileRow(data: Record<string, unknown>): ProfileRow {
 			typeof data.dailies_played === 'number' && data.dailies_played >= 0
 				? data.dailies_played
 				: 0,
+		last_counted_daily_at:
+			typeof data.last_counted_daily_at === 'string'
+				? data.last_counted_daily_at
+				: null,
 	};
 }
 

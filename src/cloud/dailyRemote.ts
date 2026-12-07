@@ -170,7 +170,7 @@ export async function fetchDailiesPlayedLeaderboard(
 		)
 		.gt('dailies_played', 0)
 		.order('dailies_played', { ascending: false })
-		.order('updated_at', { ascending: true })
+		.order('last_counted_daily_at', { ascending: true })
 		.limit(limit);
 
 	if (error || !data) return [];
@@ -191,7 +191,7 @@ export async function fetchDailiesPlayedLeaderboard(
 /** Standing on the lifetime dailies leaderboard (same sort as `fetchDailiesPlayedLeaderboard`). */
 export async function fetchDailiesPlayedStandingRank(
 	dailiesPlayed: number,
-	updatedAt: string,
+	lastCountedDailyAt: string,
 ): Promise<number | null> {
 	if (dailiesPlayed <= 0) return null;
 	const supabase = getSupabase();
@@ -206,7 +206,7 @@ export async function fetchDailiesPlayedStandingRank(
 			.from('profiles')
 			.select('id', { count: 'exact', head: true })
 			.eq('dailies_played', dailiesPlayed)
-			.lt('updated_at', updatedAt),
+			.lt('last_counted_daily_at', lastCountedDailyAt),
 	]);
 
 	if (higher === null && tiedEarlier === null) return null;
