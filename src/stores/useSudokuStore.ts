@@ -230,6 +230,8 @@ type SudokuState = {
 	adminClearAllNotes: () => void;
 	openDailyHub: () => void;
 	closeDailyHub: () => void;
+	openLeaderboardHub: () => void;
+	closeLeaderboardHub: () => void;
 	startDailyPuzzle: () => void;
 	startReplayFromSnapshot: (snapshot: PuzzleSnapshot) => void;
 	startReplayFromEntry: (entry: MatchHistoryEntry) => void;
@@ -281,6 +283,15 @@ function homeIdleState(): Partial<SudokuState> {
 function dailyHubState(): Partial<SudokuState> {
 	return {
 		screen: 'daily',
+		profileTarget: null,
+		adminView: null,
+		...clearedBoardState(),
+	};
+}
+
+function leaderboardHubState(): Partial<SudokuState> {
+	return {
+		screen: 'leaderboard',
 		profileTarget: null,
 		adminView: null,
 		...clearedBoardState(),
@@ -502,6 +513,17 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 		set(homeIdleState());
 	},
 
+	openLeaderboardHub: () => {
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+		}
+		set(leaderboardHubState());
+	},
+
+	closeLeaderboardHub: () => {
+		set(homeIdleState());
+	},
+
 	startDailyPuzzle: () => {
 		const dailyId = getCurrentDailyId();
 		const dailyScoreEligible = isDailyScoreEligible(dailyId);
@@ -618,7 +640,24 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 	},
 
 	openProfileFromLeaderboard: (userId) => {
-		get().openProfileFromRoute({ kind: 'user', userId });
+		const target = { kind: 'user' as const, userId };
+		if (hasActiveGameBoard(get())) {
+			gamePersistence.clear();
+			set({
+				...homeIdleState(),
+				profileTarget: target,
+				profileReturnScreen: 'leaderboard',
+				adminView: null,
+			});
+			return;
+		}
+		const screen = get().screen;
+		set({
+			profileTarget: target,
+			profileReturnScreen:
+				screen === 'home' ? null : screen,
+			adminView: null,
+		});
 	},
 
 	openProfileFromRoute: (target) => {
@@ -684,6 +723,14 @@ export const useSudokuStore = create<SudokuState>((set, get) => ({
 			if (returnScreen === 'daily') {
 				set({
 					...dailyHubState(),
+					profileTarget: null,
+					profileReturnScreen: null,
+				});
+				return;
+			}
+			if (returnScreen === 'leaderboard') {
+				set({
+					...leaderboardHubState(),
 					profileTarget: null,
 					profileReturnScreen: null,
 				});

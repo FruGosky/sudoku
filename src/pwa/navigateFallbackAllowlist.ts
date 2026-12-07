@@ -9,6 +9,7 @@ export function pwaNavigateFallbackAllowlist(basePath: string): RegExp[] {
 		return [
 			/^\/$/,
 			/^\/game\/?$/,
+			/^\/(daily|leaderboard)\/?$/,
 			/^\/admin(\/users)?\/?$/,
 			/^\/profile\/[^/]+\/?$/,
 		];

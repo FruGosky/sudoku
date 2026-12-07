@@ -210,15 +210,26 @@ describe('useSudokuStore', () => {
 		expect(state.openedModal).toBeNull();
 		expect(state.screen).toBe('home');
 		expect(state.profileTarget).toEqual({ kind: 'user', userId: 'abc' });
+		expect(state.profileReturnScreen).toBe('leaderboard');
 	});
 
 	it('closing another user profile returns to home', () => {
-		seedPlayingClassic();
 		useSudokuStore.setState({
 			profileTarget: { kind: 'user', userId: 'x' },
+			profileReturnScreen: null,
 		});
 		useSudokuStore.getState().closeProfile();
 		expect(useSudokuStore.getState().screen).toBe('home');
+		expect(useSudokuStore.getState().profileTarget).toBeNull();
+	});
+
+	it('closing another user profile returns to leaderboard when opened from there', () => {
+		useSudokuStore.setState({
+			profileTarget: { kind: 'user', userId: 'x' },
+			profileReturnScreen: 'leaderboard',
+		});
+		useSudokuStore.getState().closeProfile();
+		expect(useSudokuStore.getState().screen).toBe('leaderboard');
 		expect(useSudokuStore.getState().profileTarget).toBeNull();
 	});
 

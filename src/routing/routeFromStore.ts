@@ -46,5 +46,7 @@ export function routeFromStore(
 
 	if (state.screen === 'daily') return { kind: 'daily' };
 
+	if (state.screen === 'leaderboard') return { kind: 'leaderboard' };
+
 	return { kind: 'home' };
 }

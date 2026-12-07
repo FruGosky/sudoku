@@ -25,7 +25,7 @@ export type ProfileViewTarget =
 
 export type AdminView = 'emails' | 'users';
 
-export type AppScreen = 'home' | 'game' | 'daily';
+export type AppScreen = 'home' | 'game' | 'daily' | 'leaderboard';
 
 export type PlayMode = 'free' | 'daily' | 'replay';
 

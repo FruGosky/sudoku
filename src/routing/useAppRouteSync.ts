@@ -93,6 +93,18 @@ function applyRouteToStore(
 		return;
 	}
 
+	if (route.kind === 'leaderboard') {
+		if (
+			store.screen === 'leaderboard' &&
+			!store.profileTarget &&
+			!store.adminView
+		) {
+			return;
+		}
+		store.openLeaderboardHub();
+		return;
+	}
+
 	if (route.kind === 'game') {
 		const { screen, cells, isGenerating, openedModal } = store;
 		if (
@@ -124,6 +136,10 @@ function applyRouteToStore(
 	const { screen, cells } = store;
 	if (screen === 'daily') {
 		store.closeDailyHub();
+		return;
+	}
+	if (screen === 'leaderboard') {
+		store.closeLeaderboardHub();
 		return;
 	}
 	if (screen === 'game' && cells.length > 0) {

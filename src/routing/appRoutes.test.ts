@@ -11,6 +11,9 @@ describe('appRoutes', () => {
 		expect(parseAppRoute('/', '/')).toEqual({ kind: 'home' });
 		expect(parseAppRoute('/game', '/')).toEqual({ kind: 'game' });
 		expect(parseAppRoute('/daily', '/')).toEqual({ kind: 'daily' });
+		expect(parseAppRoute('/leaderboard', '/')).toEqual({
+			kind: 'leaderboard',
+		});
 		expect(parseAppRoute('/replay/abc-123', '/')).toEqual({
 			kind: 'replay',
 			matchId: 'abc-123',
@@ -40,6 +43,7 @@ describe('appRoutes', () => {
 		expect(buildAppPath({ kind: 'home' }, '/')).toBe('/');
 		expect(buildAppPath({ kind: 'game' }, '/')).toBe('/game');
 		expect(buildAppPath({ kind: 'daily' }, '/')).toBe('/daily');
+		expect(buildAppPath({ kind: 'leaderboard' }, '/')).toBe('/leaderboard');
 		expect(buildAppPath({ kind: 'replay', matchId: 'x' }, '/')).toBe(
 			'/replay/x',
 		);

@@ -1505,6 +1505,89 @@ body.game-over-fx .app-shell {
   padding-block: 0.25rem 1rem;
 }
 
+.leaderboard-screen {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-block: 1rem 1.25rem;
+}
+
+.leaderboard-screen__standing {
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.leaderboard-standing__layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.leaderboard-standing__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.leaderboard-standing__scope {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+
+.leaderboard-standing__mode {
+  text-align: center;
+  padding-block: 0.15rem;
+  border-block: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+}
+
+.leaderboard-standing__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.leaderboard-standing__metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.5rem 0.35rem;
+  border-radius: var(--mantine-radius-md);
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-body) 72%, transparent),
+    color-mix(in srgb, var(--mantine-color-dark-7) 55%, transparent)
+  );
+  text-align: center;
+}
+
+.leaderboard-standing__metric-value {
+  font-size: clamp(1.1rem, 4.5vw, 1.35rem);
+  line-height: 1.2;
+  word-break: break-word;
+}
+
+.leaderboard-standing__footnote {
+  text-align: center;
+  line-height: 1.45;
+}
+
+.leaderboard-standing__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+  padding-block: 0.25rem;
+}
+
+.leaderboard-standing__empty-copy {
+  max-width: 28rem;
+  line-height: 1.5;
+}
+
+
 .daily-screen__hero {
   background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6));
 }

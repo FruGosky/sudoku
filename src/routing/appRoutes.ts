@@ -1,6 +1,7 @@
 export type AppRoute =
 	| { kind: 'home' }
 	| { kind: 'daily' }
+	| { kind: 'leaderboard' }
 	| { kind: 'game' }
 	| { kind: 'profile'; userId: string }
 	| { kind: 'replay'; matchId: string }
@@ -32,6 +33,8 @@ export function parseAppRoute(
 	if (path === '/' || path === '') return { kind: 'home' };
 	if (path === '/game' || path === '/game/') return { kind: 'game' };
 	if (path === '/daily' || path === '/daily/') return { kind: 'daily' };
+	if (path === '/leaderboard' || path === '/leaderboard/')
+		return { kind: 'leaderboard' };
 	if (path === '/admin/users' || path === '/admin/users/')
 		return { kind: 'adminUsers' };
 	if (path === '/admin' || path === '/admin/') return { kind: 'admin' };
@@ -64,6 +67,7 @@ export function buildAppPath(
 	let segment: string;
 	if (route.kind === 'game') segment = 'game';
 	else if (route.kind === 'daily') segment = 'daily';
+	else if (route.kind === 'leaderboard') segment = 'leaderboard';
 	else if (route.kind === 'admin') segment = 'admin';
 	else if (route.kind === 'adminUsers') segment = 'admin/users';
 	else if (route.kind === 'replay')

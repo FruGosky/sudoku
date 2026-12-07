@@ -8,7 +8,7 @@ import { SoundToggle } from '@components/SoundToggle';
 import { UserAccountMenu } from '@components/UserAccountMenu';
 import { SudokuBoard } from '@components/SudokuBoard';
 import { GameModalsLoader } from '@modals/GameModalsLoader';
-import { LeaderboardModal } from '@modals/LeaderboardModal';
+import { LeaderboardScreen } from '@components/LeaderboardScreen';
 import { AdminEmailsScreen } from '@components/AdminEmailsScreen';
 import { AdminUsersScreen } from '@components/AdminUsersScreen';
 import { ProfileScreen } from '@components/ProfileScreen';
@@ -44,6 +44,8 @@ export default function App() {
 	const isGenerating = useSudokuStore((s) => s.isGenerating);
 	const requestLeaveHome = useSudokuStore((s) => s.requestLeaveHome);
 	const closeDailyHub = useSudokuStore((s) => s.closeDailyHub);
+	const closeLeaderboardHub = useSudokuStore((s) => s.closeLeaderboardHub);
+	const openLeaderboardHub = useSudokuStore((s) => s.openLeaderboardHub);
 	const profileTarget = useSudokuStore((s) => s.profileTarget);
 	const requestOpenProfile = useSudokuStore((s) => s.requestOpenProfile);
 	const openProfileFromLeaderboard = useSudokuStore(
@@ -56,17 +58,12 @@ export default function App() {
 	const closeAdminPanel = useSudokuStore((s) => s.closeAdminPanel);
 	const { passwordRecovery } = useAuth();
 	const [editPlayerName, setEditPlayerName] = useState(false);
-	const [leaderboardOpen, setLeaderboardOpen] = useState(false);
 	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
 	const [emailAuthOpen, setEmailAuthOpen] = useState(false);
 
 	useEffect(() => {
 		if (passwordRecovery) setEmailAuthOpen(true);
 	}, [passwordRecovery]);
-
-	useEffect(() => {
-		if (profileTarget) setLeaderboardOpen(false);
-	}, [profileTarget]);
 
 	useEffect(() => {
 		bootstrap();
@@ -96,7 +93,9 @@ export default function App() {
 	const showAdmin = adminView !== null;
 	const onHome = screen === 'home' && !showProfile && !showAdmin;
 	const onDaily = screen === 'daily' && !showProfile && !showAdmin;
-	const onHub = onHome || onDaily;
+	const onLeaderboard =
+		screen === 'leaderboard' && !showProfile && !showAdmin;
+	const onHub = onHome || onDaily || onLeaderboard;
 	const gameReady = cells.length > 0 || isGenerating;
 
 	return (
@@ -151,7 +150,7 @@ export default function App() {
 									label={
 										showProfile || showAdmin
 											? 'Back'
-											: onDaily
+											: onDaily || onLeaderboard
 												? 'Home'
 												: 'Home'
 									}
@@ -167,7 +166,9 @@ export default function App() {
 													? closeAdminPanel
 													: onDaily
 														? closeDailyHub
-														: requestLeaveHome
+														: onLeaderboard
+															? closeLeaderboardHub
+															: requestLeaveHome
 										}
 										aria-label={
 											showProfile || showAdmin
@@ -191,6 +192,10 @@ export default function App() {
 							) : onDaily ? (
 								<Title order={2} className="app-brand__profile-title">
 									Daily
+								</Title>
+							) : onLeaderboard ? (
+								<Title order={2} className="app-brand__profile-title">
+									Leaderboard
 								</Title>
 							) : onHome ? (
 								<Group gap={3} align="baseline" className="app-brand">
@@ -224,9 +229,7 @@ export default function App() {
 							)}
 						</Group>
 						<Group gap="xs">
-							<LeaderboardButton
-								onOpen={() => setLeaderboardOpen(true)}
-							/>
+							<LeaderboardButton onOpen={openLeaderboardHub} />
 							<SoundToggle />
 							<UserAccountMenu
 								onOpenMatchHistory={() => setMatchHistoryOpen(true)}
@@ -269,6 +272,13 @@ export default function App() {
 								requestOpenProfile({ kind: 'user', userId })
 							}
 						/>
+					) : onLeaderboard ? (
+						<LeaderboardScreen
+							active
+							onOpenProfile={(userId) => {
+								openProfileFromLeaderboard(userId);
+							}}
+						/>
 					) : gameReady ? (
 						<div className="game-screen">
 							<div className="game-screen__stage">
@@ -304,13 +314,6 @@ export default function App() {
 			<PlayerNameModal
 				editOpen={editPlayerName}
 				onEditClose={() => setEditPlayerName(false)}
-			/>
-			<LeaderboardModal
-				opened={leaderboardOpen}
-				onClose={() => setLeaderboardOpen(false)}
-				onOpenProfile={(userId) => {
-					openProfileFromLeaderboard(userId);
-				}}
 			/>
 			<MatchHistoryModal
 				opened={matchHistoryOpen}

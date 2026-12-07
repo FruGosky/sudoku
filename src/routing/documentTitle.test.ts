@@ -9,6 +9,9 @@ describe('buildDocumentTitle', () => {
 		expect(buildDocumentTitle({ kind: 'daily' })).toBe(
 			`${DOCUMENT_TITLE_BRAND} · Daily`,
 		);
+		expect(buildDocumentTitle({ kind: 'leaderboard' })).toBe(
+			`${DOCUMENT_TITLE_BRAND} · Leaderboard`,
+		);
 		expect(buildDocumentTitle({ kind: 'game' })).toBe(
 			`${DOCUMENT_TITLE_BRAND} · Game`,
 		);

@@ -20,6 +20,8 @@ export function buildDocumentTitle(
 			return `${brand} · Home`;
 		case 'daily':
 			return `${brand} · Daily`;
+		case 'leaderboard':
+			return `${brand} · Leaderboard`;
 		case 'admin':
 			return `${brand} · Admin`;
 		case 'adminUsers':

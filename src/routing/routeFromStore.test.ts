@@ -62,6 +62,20 @@ describe('routeFromStore', () => {
 		expect(
 			routeFromStore(
 				{
+					screen: 'leaderboard',
+					cells: [],
+					isGenerating: false,
+					profileTarget: null,
+					adminView: null,
+					openedModal: null,
+				},
+				undefined,
+			),
+		).toEqual({ kind: 'leaderboard' });
+
+		expect(
+			routeFromStore(
+				{
 					screen: 'home',
 					cells: [],
 					isGenerating: false,

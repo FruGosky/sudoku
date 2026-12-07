@@ -11,9 +11,10 @@ import type { Difficulty, GameVariant } from '@/types/game.types';
 import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
+import { useLeaderboardFilterStanding } from '@/cloud/hooks/useLeaderboardFilterStanding';
 import { useLeaderboardInfiniteScroll } from '@/cloud/hooks/useLeaderboardInfiniteScroll';
 import { useLeaderboardViewportRows } from '@/cloud/hooks/useLeaderboardViewportRows';
-import type { LeaderboardFilter } from '@leaderboard/index';
+import type { LeaderboardFilter } from '@leaderboard/types';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import { IconDelete } from '@icons/UiIcons';
@@ -26,7 +27,6 @@ import {
 	Center,
 	Group,
 	Loader,
-	Modal,
 	NativeSelect,
 	Paper,
 	SegmentedControl,
@@ -38,8 +38,7 @@ import type { LeaderboardEntry } from '@leaderboard/types';
 import { useEffect, useMemo, useState } from 'react';
 
 type Props = {
-	opened: boolean;
-	onClose: () => void;
+	active: boolean;
 	onOpenProfile?: (userId: string) => void;
 };
 
@@ -55,7 +54,120 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 
 const SCROLL_LOAD_THRESHOLD_PX = 64;
 
-export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
+function showsEntryModeLine(filter: LeaderboardFilter): boolean {
+	return filter.gameVariant === 'all' || filter.difficulty === 'all';
+}
+
+function LeaderboardYourStanding({
+	view,
+	filter,
+}: {
+	view: ReturnType<typeof useLeaderboardFilterStanding>;
+	filter: LeaderboardFilter;
+}) {
+	if (view.kind === 'loading' || view.kind === 'no-identity') return null;
+
+	if (view.kind === 'no-score') {
+		return (
+			<Paper
+				withBorder
+				radius="md"
+				p="md"
+				className="leaderboard-screen__standing leaderboard-standing"
+			>
+				<div className="leaderboard-standing__empty">
+					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
+						Your best
+					</Text>
+					<Text size="sm" c="dimmed" className="leaderboard-standing__empty-copy">
+						You don&apos;t have a score for{' '}
+						<Text span fw={600} c="var(--mantine-color-text)">
+							{view.scopeLabel}
+						</Text>{' '}
+						yet. Win a puzzle in that setup to appear here.
+					</Text>
+				</div>
+			</Paper>
+		);
+	}
+
+	const { entry, rank } = view.standing;
+	const rankLabel = rank !== null ? `#${rank}` : '—';
+	const modeLine = showsEntryModeLine(filter)
+		? formatGameModeLine(entry.gameVariant, entry.difficulty)
+		: null;
+
+	return (
+		<Paper
+			withBorder
+			radius="md"
+			p="md"
+			className="leaderboard-screen__standing leaderboard-standing"
+		>
+			<div className="leaderboard-standing__layout">
+				<div className="leaderboard-standing__head">
+					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
+						Your best
+					</Text>
+					<Text
+						size="xs"
+						c="dimmed"
+						ta="right"
+						className="leaderboard-standing__scope"
+					>
+						{view.scopeLabel}
+					</Text>
+				</div>
+				{modeLine ? (
+					<Text size="sm" fw={600} className="leaderboard-standing__mode">
+						{modeLine}
+					</Text>
+				) : null}
+				<div className="leaderboard-standing__metrics" role="list">
+					<div className="leaderboard-standing__metric" role="listitem">
+						<Text
+							className="leaderboard-standing__metric-value"
+							ff="monospace"
+							fw={700}
+						>
+							{rankLabel}
+						</Text>
+						<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+							Rank
+						</Text>
+					</div>
+					<div className="leaderboard-standing__metric" role="listitem">
+						<Text className="leaderboard-standing__metric-value" fw={700}>
+							{formatScorePoints(entry.finalScore)}
+						</Text>
+						<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+							Points
+						</Text>
+					</div>
+					<div className="leaderboard-standing__metric" role="listitem">
+						<Text
+							className="leaderboard-standing__metric-value"
+							ff="monospace"
+							fw={700}
+						>
+							{formatElapsed(entry.elapsedMs)}
+						</Text>
+						<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
+							Time
+						</Text>
+					</div>
+				</div>
+				{rank === null && entry.excludedFromRank ? (
+					<Text size="xs" c="dimmed" className="leaderboard-standing__footnote">
+						Device-only score — sign in to earn a rank on the global board.
+					</Text>
+				) : null}
+			</div>
+		</Paper>
+	);
+}
+
+export function LeaderboardScreen({ active, onOpenProfile }: Props) {
 	const isAdmin = useIsAdmin();
 	const playerName = usePlayerName();
 	const { user } = useAuth();
@@ -79,7 +191,8 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 		removeEntry,
 		isGlobal,
 		isSignedIn,
-	} = useLeaderboardInfiniteScroll(opened, filter);
+	} = useLeaderboardInfiniteScroll(active, filter);
+	const standingView = useLeaderboardFilterStanding(active, filter, isGlobal);
 
 	const [confirmRemove, setConfirmRemove] = useState<LeaderboardEntry | null>(
 		null,
@@ -90,22 +203,26 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 	const showAdminRemove = isAdmin && (isGlobal ? user !== null : true);
 
 	useEffect(() => {
-		if (opened) return;
+		if (active) return;
 		setConfirmRemove(null);
 		setRemoveBusy(false);
 		setRemoveError(null);
-	}, [opened]);
+	}, [active]);
 
 	const rows = useMemo(() => {
-		if (!opened) return [];
+		if (!active) return [];
 		let rank = 0;
 		return sourceEntries.map((entry) => ({
 			entry,
 			displayRank: entry.excludedFromRank ? null : ++rank,
 		}));
-	}, [opened, sourceEntries]);
+	}, [active, sourceEntries]);
 
-	const tryLoadMoreFromScroll = (scrollTop: number, clientHeight: number, scrollHeight: number) => {
+	const tryLoadMoreFromScroll = (
+		scrollTop: number,
+		clientHeight: number,
+		scrollHeight: number,
+	) => {
 		if (
 			!hasMore ||
 			loading ||
@@ -117,16 +234,11 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 		loadMore();
 	};
 
+	if (!active) return null;
+
 	return (
-		<Modal
-			opened={opened}
-			onClose={onClose}
-			title="Leaderboard"
-			centered
-			size="lg"
-			removeScrollProps={{ allowPinchZoom: true }}
-		>
-			<Stack gap="md" className="leaderboard-modal">
+		<div className="leaderboard-screen">
+			<Stack gap="md" className="leaderboard-screen__content">
 				{!isGlobal ? (
 					<Text size="sm" c="dimmed">
 						This device only — connect Supabase to see global scores.
@@ -135,12 +247,6 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 					<Text size="sm" c="dimmed">
 						Global scores below. Your device scores appear with — in # until you
 						sign in.
-					</Text>
-				) : null}
-				{showAdminRemove ? (
-					<Text size="xs" c="dimmed">
-						Admin: use Remove to delete suspicious scores from the global board
-						{isGlobal ? '' : ' on this device'}.
 					</Text>
 				) : null}
 				{confirmRemove ? (
@@ -201,13 +307,11 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 						</Stack>
 					</Paper>
 				) : null}
-				<Stack gap={6} className="leaderboard-modal__filter">
-					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
-						Mode
-					</Text>
+				<Stack gap="sm" className="leaderboard-screen__filters">
 					<SegmentedControl
 						fullWidth
 						size="sm"
+						aria-label="Game mode"
 						value={modeFilter}
 						onChange={(value) => {
 							if (
@@ -220,25 +324,26 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 						}}
 						data={MODE_FILTER_OPTIONS}
 					/>
+					<NativeSelect
+						label="Difficulty"
+						data={DIFF_FILTER_OPTIONS}
+						value={diffFilter}
+						onChange={(event) => {
+							const value = event.currentTarget.value;
+							if (
+								value === 'all' ||
+								value === 'easy' ||
+								value === 'medium' ||
+								value === 'hard' ||
+								value === 'extreme'
+							) {
+								setDiffFilter(value);
+							}
+						}}
+					/>
 				</Stack>
 
-				<NativeSelect
-					label="Difficulty"
-					data={DIFF_FILTER_OPTIONS}
-					value={diffFilter}
-					onChange={(event) => {
-						const value = event.currentTarget.value;
-						if (
-							value === 'all' ||
-							value === 'easy' ||
-							value === 'medium' ||
-							value === 'hard' ||
-							value === 'extreme'
-						) {
-							setDiffFilter(value);
-						}
-					}}
-				/>
+				<LeaderboardYourStanding view={standingView} filter={filter} />
 
 				{loading && rows.length === 0 ? (
 					<Center py="lg">
@@ -345,7 +450,6 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 																fw="inherit"
 																className="leaderboard-table__player-link"
 																onClick={() => {
-																	onClose();
 																	onOpenProfile(entry.userId!);
 																}}
 															>
@@ -411,6 +515,6 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 					</Box>
 				)}
 			</Stack>
-		</Modal>
+		</div>
 	);
 }
