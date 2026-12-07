@@ -1,16 +1,20 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core';
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import {
+	cleanupOutdatedCaches,
+	createHandlerBoundToURL,
+	precacheAndRoute,
+} from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { NetworkFirst } from 'workbox-strategies';
 import { pwaNavigateFallbackAllowlist } from '@/pwa/navigateFallbackAllowlist';
 
 declare const self: ServiceWorkerGlobalScope & {
 	__WB_MANIFEST: import('workbox-build').ManifestEntry[];
 };
 
-const PAGES_CACHE = 'pages';
-const OFFLINE_SHELL_CACHE = 'offline-shell';
+/** Dropped runtime caches that pinned stale HTML across deploys. */
+const LEGACY_RUNTIME_CACHES = ['pages', 'offline-shell'];
+
 const allowlist = pwaNavigateFallbackAllowlist(import.meta.env.BASE_URL);
 
 precacheAndRoute(self.__WB_MANIFEST);
@@ -18,17 +22,23 @@ cleanupOutdatedCaches();
 clientsClaim();
 void self.skipWaiting();
 
-const networkFirstPage = new NetworkFirst({
-	cacheName: PAGES_CACHE,
-	networkTimeoutSeconds: 3,
-});
+const indexPath = `${import.meta.env.BASE_URL}index.html`.replace(
+	/\/{2,}/g,
+	'/',
+);
+const precachedIndexHandler = createHandlerBoundToURL(indexPath);
 
-self.addEventListener('install', (event) => {
+self.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
-			.open(OFFLINE_SHELL_CACHE)
-			.then((cache) => cache.add('index.html'))
-			.catch(() => undefined),
+			.keys()
+			.then((keys) =>
+				Promise.all(
+					keys
+						.filter((key) => LEGACY_RUNTIME_CACHES.includes(key))
+						.map((key) => caches.delete(key)),
+				),
+			),
 	);
 });
 
@@ -36,16 +46,16 @@ registerRoute(
 	new NavigationRoute(
 		async ({ request, event }) => {
 			try {
-				const response = await networkFirstPage.handle({ request, event });
+				const response = await fetch(request);
 				if (response?.ok) return response;
 			} catch {
-				/* offline or timeout */
+				/* offline */
 			}
-			const offline =
-				(await caches.match('index.html', { cacheName: OFFLINE_SHELL_CACHE })) ??
-				(await caches.open(PAGES_CACHE).then((c) => c.match(request)));
-			if (offline) return offline;
-			return Response.error();
+			return precachedIndexHandler({
+				request,
+				event,
+				url: new URL(request.url),
+			});
 		},
 		{ allowlist },
 	),

@@ -13,8 +13,11 @@ function attachUpdateChecks(registration: ServiceWorkerRegistration) {
 
 /** Registers the service worker; returns `updateSW(true)` to apply a waiting update. */
 export function registerPwaServiceWorker() {
-	return registerSW({
+	const updateSW = registerSW({
 		immediate: true,
+		onNeedRefresh() {
+			void updateSW(true);
+		},
 		onRegistered(registration) {
 			if (registration) {
 				attachUpdateChecks(registration);
@@ -27,4 +30,5 @@ export function registerPwaServiceWorker() {
 			console.warn('[pwa] service worker registration failed', error);
 		},
 	});
+	return updateSW;
 }

@@ -109,9 +109,8 @@ export default defineConfig({
 			},
 			injectManifest: {
 				globPatterns: [
-					'**/*.{js,css,ico,svg,png,woff2,webmanifest}',
+					'**/*.{js,css,html,ico,svg,png,woff2,webmanifest}',
 				],
-				globIgnores: ['**/index.html', '**/404.html'],
 			},
 			devOptions: {
 				enabled: false,
