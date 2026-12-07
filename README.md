@@ -1,103 +1,147 @@
-# Sudoku
+<p align="center">
+  <img src="public/pwa-icon.svg" width="128" height="128" alt="Sudoku app icon" />
+</p>
 
-Cross-platform sudoku (browser + **installable PWA**) built with React, Vite, TypeScript, and Mantine. Play in the browser or **Install** from the header (Android/desktop Chrome); on iPhone use **Share → Add to Home Screen**.
+<p align="center">
+  <strong>Classic &amp; Killer Sudoku</strong><br />
+  Notes, lives, timer, daily puzzles, leaderboards, and replays.<br />
+  Installable PWA — works offline after the first visit.
+</p>
 
-### Version (for agents)
+<p align="center">
+  <a href="https://frugosky.github.io/sudoku/">
+    <img src="https://img.shields.io/badge/Play-Sudoku_online-228be6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Play Sudoku online" />
+  </a>
+</p>
 
-Semver in **`package.json`** (shown in UI as `v…`). After **any** code/docs change: bump **patch** (`1.1.0` → `1.1.1`). Bump **minor** to `1.2.0` only when the user asks (reset patch to `0`). **Major** (`2.0.0`) only for breaking changes — ask first (reset minor/patch to `0`).
+<p align="center">
+  <a href="https://frugosky.github.io/sudoku/"><strong>frugosky.github.io/sudoku</strong></a>
+</p>
 
-**Full reference:** [docs/GAME.md](docs/GAME.md) (rules, controls, architecture, publishing).
+<p align="center">
+  <a href="https://github.com/FruGosky/sudoku/actions/workflows/deploy-pages.yml"><img src="https://github.com/FruGosky/sudoku/actions/workflows/deploy-pages.yml/badge.svg" alt="Deploy status" /></a>
+  <img src="https://img.shields.io/badge/version-1.1.122-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/license-Proprietary-red?style=flat-square" alt="License" />
+  <img src="https://img.shields.io/badge/PWA-enabled-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA" />
+</p>
 
-## Play locally
+<p align="center">
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React" /></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-7-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" /></a>
+  <a href="https://vite.dev/"><img src="https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite" /></a>
+  <a href="https://mantine.dev/"><img src="https://img.shields.io/badge/Mantine-9-339AF0?style=flat-square" alt="Mantine" /></a>
+  <a href="https://zustand.docs.pmnd.rs/"><img src="https://img.shields.io/badge/Zustand-5-764ABC?style=flat-square" alt="Zustand" /></a>
+  <a href="https://supabase.com/"><img src="https://img.shields.io/badge/Supabase-optional-3FCF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" /></a>
+  <a href="https://vitest.dev/"><img src="https://img.shields.io/badge/Tested_with-Vitest-6E9F18?style=flat-square&logo=vitest&logoColor=white" alt="Vitest" /></a>
+</p>
+
+---
+
+## About the puzzles
+
+### Classic Sudoku
+
+A **9×9** grid divided into nine **3×3** boxes. Place digits **1–9** so each **row**, **column**, and **box** contains every digit exactly once.
+
+The app **generates puzzles on your device**, gives you **3 lives**, and supports pencil **notes** with conflict hints when a note clashes with your correct fills.
+
+### Killer Sudoku
+
+Same sudoku rules, plus **cages** (dashed outlines). Digits in a cage must **add up** to the small number in the corner — and still obey row, column, and box rules.
+
+Fewer starting givens than classic; difficulty runs **Easy → Hard**. Pick **Classic** or **Killer** in the **New game** dialog.
+
+---
+
+## Features
+
+- **Classic & Killer** — Easy / Medium / Hard
+- **Daily puzzle** hub with shared board and leaderboards
+- **Scoring** from time, difficulty, and variant — [SCORING.md](docs/SCORING.md)
+- **Optional cloud** — Google sign-in, global leaderboard, synced history — [SUPABASE.md](docs/SUPABASE.md)
+- **Offline-first** — generation and in-progress saves stay local
+- **PWA install** — Chrome/Android install button; iOS **Share → Add to Home Screen**
+- **Shareable** profile URLs and match **replays**
+
+---
+
+## Tech stack
+
+- **UI** — [React 19](https://react.dev/), [TypeScript](https://www.typescriptlang.org/), [Mantine 9](https://mantine.dev/)
+- **State** — [Zustand](https://zustand.docs.pmnd.rs/); puzzle logic in [`src/engine/`](src/engine/)
+- **Build** — [Vite 8](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox)
+- **Backend** (optional) — [Supabase](https://supabase.com/) — Auth, Postgres, RLS — [`supabase/migrations/`](supabase/migrations/)
+- **Polish** — canvas-confetti on win; Web Audio SFX (no samples)
+- **Icons** — [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT) in [`src/icons/UiIcons.tsx`](src/icons/UiIcons.tsx)
+
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) · [docs/GAME.md](docs/GAME.md)
+
+---
+
+## Development
 
 ```bash
+git clone https://github.com/FruGosky/sudoku.git
+cd sudoku
 npm install
-npm run dev
+npm run dev          # http://localhost:5173
 ```
 
 ```bash
-npm run test             # game logic + UI regression suite
-npm run test:watch       # vitest in watch mode
-
-npm run build
-npm run preview          # http://localhost:4173/
+npm run test         # vitest
+npm run build        # production → dist/
+npm run preview      # http://localhost:4173/
 
 npm run build:gh-pages
-npm run preview          # GitHub-style URL: http://localhost:4173/sudoku/
+npm run preview      # GitHub-style base: /sudoku/
 ```
 
-## Publish (share a link)
+Optional cloud in dev: copy [`.env.example`](.env.example) → `.env.local` and set `VITE_SUPABASE_*` ([guide](docs/SUPABASE.md)).
 
-**GitHub Pages** hosts the static PWA. **Supabase** (optional) powers Google sign-in, global leaderboard, and synced match history — see [docs/SUPABASE.md](docs/SUPABASE.md). Without Supabase env vars, play stays offline-only on the device. See [docs/GAME.md — Publishing](docs/GAME.md#publishing-share-a-link).
+---
 
-Push to GitHub, enable **Pages → GitHub Actions**, then open `https://<user>.github.io/<repo>/`.
+## Deploy (GitHub Pages)
 
-### Install as an app (PWA)
+1. Enable **Settings → Pages → Build and deployment → GitHub Actions** ([workflow](.github/workflows/deploy-pages.yml)).
+2. Add secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for production auth/leaderboard.
+3. Share [frugosky.github.io/sudoku](https://frugosky.github.io/sudoku/) (or `https://<user>.github.io/<repo>/`).
 
-After deploy, open the site on **HTTPS** (GitHub Pages qualifies). The service worker caches the app shell so puzzles work **offline** once loaded.
+Different repo name? Set `VITE_BASE_PATH=/<repo-name>/` when building — [Publishing docs](docs/GAME.md#publishing-share-a-link).
 
-| Platform | How to install |
-|----------|----------------|
-| **Android / Chrome** | Tap **↓** in the header when offered, or browser menu → *Install app* |
-| **iPhone / iPad** | Safari → **Share** → **Add to Home Screen** |
-| **Desktop Chrome** | Install icon in the address bar or header ↓ |
-
-Requires a production build (`npm run build` or `npm run build:gh-pages`). See [docs/GAME.md — PWA](docs/GAME.md#pwa-installable-app).
+---
 
 ## Controls
 
-- **1–9** — place value or toggle note (depends on Notes mode)
-- **N / Tab** — toggle Notes mode
-- **Arrow keys** — move selection
-- **Escape** — clear cell selection
-- **Mobile:** tap outside the grid, toggle a digit on the pad, then tap cells to stamp; tap a cell to select it normally
+| Key | Action |
+| --- | --- |
+| `1`–`9` | Place digit or toggle note (Notes mode) |
+| `N` / `Tab` | Toggle **Notes** |
+| `↑` `↓` `←` `→` | Move selection |
+| `Esc` | Clear selection |
 
-## Rules (v1)
+**Mobile:** arm a digit from the pad, or select a cell first — [GAME.md](docs/GAME.md).
 
-- 3 lives (mistakes)
-- Notes with gray invalid-red when they conflict with **your** locked correct cells in the same row, column, or box
-- Wrong placements stay editable; any digit clears a wrong value back to notes
-- Easy / medium / hard by clue count
+---
 
-## Architecture
+## Project layout
 
-- [`src/engine/`](src/engine/) — pure puzzle logic (no React)
-- [`src/stores/useSudokuStore.ts`](src/stores/useSudokuStore.ts) — game orchestration
-- [`src/persistence/`](src/persistence/) — `GamePersistencePort` (localStorage today)
-- [`src/cloud/`](src/cloud/) — Supabase auth + sync (hybrid with local leaderboard/history)
-- [`supabase/migrations/`](supabase/migrations/) — Postgres schema + RLS
+```text
+src/engine/       Puzzle generation, killer cages, validation
+src/stores/       Game state (Zustand)
+src/cloud/        Supabase auth & sync
+src/persistence/  Local save (GamePersistencePort)
+supabase/         SQL migrations + RLS
+```
 
-### Global scoreboard (Supabase)
+---
 
-1. Create a Supabase project and run the SQL migration.
-2. Enable Google OAuth ([docs/SUPABASE.md](docs/SUPABASE.md)).
-3. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local` (dev) and GitHub Actions secrets (prod).
+## License
 
-In-progress saves remain **local only** (`GamePersistencePort`).
+- **App code** — proprietary (`UNLICENSED` in `package.json`). All rights reserved.
+- **Bundled open source** — [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (MIT, ISC, Apache-2.0, 0BSD, …).
 
-## Future extension points
-
-### Google Play / App Store (Capacitor)
-
-1. `npm install @capacitor/core @capacitor/cli @capacitor/android`
-2. `npx cap init` and point `webDir` to `dist`
-3. `npm run build && npx cap sync`
-4. Open Android Studio; reuse the same responsive UI
-
-No game logic changes required.
-
-### Cloud in-progress save
-
-Implement `GamePersistencePort` in [`src/persistence/`](src/persistence/) with your API and swap the export in [`src/persistence/index.ts`](src/persistence/index.ts).
-
-### Monetization (ads / IAP)
-
-Add Capacitor plugins behind small interfaces (e.g. `MonetizationPort`) so the core store never imports store SDKs directly.
-
-### Killer sudoku
-
-Extend `src/engine/` with cage types, sum validation, and a killer generator; add cage overlay components. Classic mode stays unchanged.
-
-## Armed digit vs selection
-
-With **no cell selected**, tapping a number on the pad **arms** that digit (highlighting all matching cells). Tap the same number again to disarm. With a **cell selected**, the pad applies to that cell instead.
+<p align="center">
+  <a href="https://frugosky.github.io/sudoku/"><strong>Play Sudoku</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/FruGosky/sudoku/issues"><strong>Report an issue</strong></a>
+</p>
