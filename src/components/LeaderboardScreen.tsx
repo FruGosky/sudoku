@@ -14,10 +14,16 @@ import { useAuth } from '@/cloud/auth/useAuth';
 import { useLeaderboardFilterStanding } from '@/cloud/hooks/useLeaderboardFilterStanding';
 import { useLeaderboardInfiniteScroll } from '@/cloud/hooks/useLeaderboardInfiniteScroll';
 import { useLeaderboardViewportRows } from '@/cloud/hooks/useLeaderboardViewportRows';
+import { PodiumRankLabel } from '@components/PodiumRankLabel';
+import {
+	PODIUM_RANK_LABEL,
+	podiumPlace,
+	type PodiumPlace,
+} from '@leaderboard/podium';
 import type { LeaderboardFilter } from '@leaderboard/types';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
-import { IconDelete } from '@icons/UiIcons';
+import { IconDelete, IconMedalBadge } from '@icons/UiIcons';
 import {
 	ActionIcon,
 	Anchor,
@@ -53,6 +59,16 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 ];
 
 const SCROLL_LOAD_THRESHOLD_PX = 64;
+
+function leaderboardRowClassName(
+	isYou: boolean,
+	podium: PodiumPlace | null,
+): string | undefined {
+	const parts: string[] = [];
+	if (isYou) parts.push('leaderboard-table__row--you');
+	if (podium) parts.push(`leaderboard-table__row--podium-${podium}`);
+	return parts.length > 0 ? parts.join(' ') : undefined;
+}
 
 function showsEntryModeLine(filter: LeaderboardFilter): boolean {
 	return filter.gameVariant === 'all' || filter.difficulty === 'all';
@@ -92,7 +108,6 @@ function LeaderboardYourStanding({
 	}
 
 	const { entry, rank } = view.standing;
-	const rankLabel = rank !== null ? `#${rank}` : '—';
 	const modeLine = showsEntryModeLine(filter)
 		? formatGameModeLine(entry.gameVariant, entry.difficulty)
 		: null;
@@ -129,8 +144,9 @@ function LeaderboardYourStanding({
 							className="leaderboard-standing__metric-value"
 							ff="monospace"
 							fw={700}
+							component="div"
 						>
-							{rankLabel}
+							<PodiumRankLabel rank={rank} />
 						</Text>
 						<Text size="xs" c="dimmed" tt="uppercase" fw={600}>
 							Rank
@@ -359,7 +375,7 @@ export function LeaderboardScreen({ active, onOpenProfile }: Props) {
 						style={{
 							maxHeight: tableMaxHeightPx,
 							overflow: 'auto',
-							minWidth: 320,
+							minWidth: 0,
 						}}
 						onScroll={(event) => {
 							const el = event.currentTarget;
@@ -371,23 +387,13 @@ export function LeaderboardScreen({ active, onOpenProfile }: Props) {
 						}}
 					>
 						<Table
-							striped
-							highlightOnHover
 							withTableBorder
-							className="leaderboard-table"
+							className={
+								showAdminRemove
+									? 'leaderboard-table leaderboard-table--admin'
+									: 'leaderboard-table'
+							}
 						>
-							<Table.Thead>
-								<Table.Tr>
-									<Table.Th>#</Table.Th>
-									<Table.Th>Player</Table.Th>
-									<Table.Th>Mode</Table.Th>
-									<Table.Th ta="right">Score</Table.Th>
-									<Table.Th ta="right">Time</Table.Th>
-									{showAdminRemove ? (
-										<Table.Th w={44} aria-label="Admin actions" />
-									) : null}
-								</Table.Tr>
-							</Table.Thead>
 							<Table.Tbody>
 								{rows.map(({ entry, displayRank }) => {
 									const isYou =
@@ -411,77 +417,118 @@ export function LeaderboardScreen({ active, onOpenProfile }: Props) {
 									const canRemoveThisRow =
 										showAdminRemove &&
 										(isGlobal ? Boolean(entry.userId) : true);
+									const rowPodium = podiumPlace(displayRank);
 									return (
 										<Table.Tr
 											key={entry.id}
-											className={
-												isYou ? 'leaderboard-table__row--you' : undefined
-											}
+											className={leaderboardRowClassName(isYou, rowPodium)}
 										>
-											<Table.Td c={displayRank === null ? 'dimmed' : undefined}>
-												{displayRank ?? '—'}
+											<Table.Td
+												c={
+													displayRank === null && !rowPodium
+														? 'dimmed'
+														: undefined
+												}
+												className="leaderboard-table__rank-col"
+											>
+												<PodiumRankLabel rank={displayRank} />
 											</Table.Td>
-											<Table.Td fw={isYou ? 700 : 500}>
+											<Table.Td
+												fw={isYou ? 700 : 500}
+												className="leaderboard-table__player-col"
+											>
 												<Group
 													gap="xs"
 													wrap="nowrap"
 													className="leaderboard-table__player"
 												>
-													<Avatar
-														src={avatarUrl ?? undefined}
-														imageProps={
-															avatarUrl
-																? { referrerPolicy: 'no-referrer' }
-																: undefined
-														}
-														size={28}
-														radius="xl"
-														color="gray"
-														className="leaderboard-table__avatar"
-													>
-														{entry.playerName.charAt(0).toUpperCase()}
-													</Avatar>
-													<span>
-														{entry.userId && onOpenProfile ? (
-															<Anchor
-																component="button"
-																type="button"
-																size="sm"
-																fw="inherit"
-																className="leaderboard-table__player-link"
-																onClick={() => {
-																	onOpenProfile(entry.userId!);
-																}}
+													<Box className="leaderboard-table__avatar-wrap">
+														<Avatar
+															src={avatarUrl ?? undefined}
+															imageProps={
+																avatarUrl
+																	? {
+																			referrerPolicy:
+																				'no-referrer',
+																		}
+																	: undefined
+															}
+															size={24}
+															radius="xl"
+															color="gray"
+															className="leaderboard-table__avatar"
+														>
+															{entry.playerName
+																.charAt(0)
+																.toUpperCase()}
+														</Avatar>
+														{rowPodium ? (
+															<span
+																className={`leaderboard-table__medal leaderboard-table__medal--${rowPodium}`}
+																aria-label={
+																	PODIUM_RANK_LABEL[rowPodium]
+																}
 															>
-																{entry.playerName}
-															</Anchor>
-														) : (
-															entry.playerName
-														)}
-														{isYou ? (
-															<Text span size="xs" c="dimmed">
-																{' '}
-																(you)
+																<IconMedalBadge />
+															</span>
+														) : null}
+													</Box>
+													<div className="leaderboard-table__player-text">
+														<span className="leaderboard-table__player-name">
+															{entry.userId && onOpenProfile ? (
+																<Anchor
+																	component="button"
+																	type="button"
+																	size="sm"
+																	fw="inherit"
+																	className="leaderboard-table__player-link"
+																	onClick={() => {
+																		onOpenProfile(entry.userId!);
+																	}}
+																>
+																	{entry.playerName}
+																</Anchor>
+															) : (
+																entry.playerName
+															)}
+															{isYou ? (
+																<Text span size="xs" c="dimmed">
+																	{' '}
+																	(you)
+																</Text>
+															) : null}
+														</span>
+														{showMode ? (
+															<Text
+																size="xs"
+																c="dimmed"
+																className="leaderboard-table__mode--inline"
+															>
+																{modeCell}
 															</Text>
 														) : null}
-													</span>
+													</div>
 												</Group>
 											</Table.Td>
-											<Table.Td>
-												{showMode ? (
-													<Text size="sm">{modeCell}</Text>
-												) : (
-													'—'
-												)}
-											</Table.Td>
-											<Table.Td ta="right" ff="monospace">
-												{formatScorePoints(entry.finalScore)}
-											</Table.Td>
-											<Table.Td ta="right" ff="monospace">
-												{formatElapsed(entry.elapsedMs)}
+											<Table.Td
+												ta="right"
+												ff="monospace"
+												className="leaderboard-table__stats-col"
+											>
+												<Text size="sm" fw={600} component="div">
+													{formatScorePoints(entry.finalScore)}
+												</Text>
+												<Text
+													size="xs"
+													component="div"
+													c="dimmed"
+													className="leaderboard-table__time--inline"
+												>
+													{formatElapsed(entry.elapsedMs)}
+												</Text>
 											</Table.Td>
 											{showAdminRemove ? (
-												<Table.Td>
+												<Table.Td className="leaderboard-table__admin-col">
 													{canRemoveThisRow ? (
 														<ActionIcon
 															variant="subtle"

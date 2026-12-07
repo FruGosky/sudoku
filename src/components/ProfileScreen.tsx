@@ -3,6 +3,7 @@ import { ProfileAvatarUpload } from '@components/ProfileAvatarUpload';
 import { ProfileDisplayName } from '@components/ProfileDisplayName';
 import { ProfileStaffRoleBadge } from '@components/ProfileStaffRoleBadge';
 import { MatchHistoryTable } from '@components/MatchHistoryTable';
+import { PodiumRankLabel } from '@components/PodiumRankLabel';
 import { formatGameModeLine } from '@/constants/gameLabels';
 import { usePlayerProfile } from '@/cloud/hooks/usePlayerProfile';
 import type { ProfileViewTarget } from '@/types/game.types';
@@ -15,6 +16,7 @@ import { usePlayerName } from '@/player/playerName';
 import { useSudokuStore } from '@stores/useSudokuStore';
 import { useState } from 'react';
 import { formatElapsed } from '@utils/formatElapsed';
+import { podiumPlace } from '@leaderboard/podium';
 import { formatScorePoints } from '@utils/formatScore';
 import {
 	Avatar,
@@ -28,11 +30,6 @@ type Props = {
 	target: ProfileViewTarget;
 };
 
-function formatRank(rank: number | null): string {
-	if (rank === null) return '—';
-	return `#${rank.toLocaleString()}`;
-}
-
 function ProfileHeroStatValue({
 	value,
 	rank,
@@ -40,12 +37,20 @@ function ProfileHeroStatValue({
 	value: string;
 	rank: number | null;
 }) {
+	const rankPodium = podiumPlace(rank);
+
 	return (
 		<Text fw={800} ff="monospace" size="lg">
 			{value}
 			{rank !== null ? (
-				<Text span inherit c="dimmed" style={{ letterSpacing: '-0.02em' }}>
-					({formatRank(rank)})
+				<Text
+					span
+					inherit
+					c={rankPodium ? undefined : 'dimmed'}
+					style={{ letterSpacing: '-0.02em' }}
+				>
+					{' '}
+					(<PodiumRankLabel rank={rank} />)
 				</Text>
 			) : null}
 		</Text>
@@ -214,9 +219,7 @@ export function ProfileScreen({ target }: Props) {
 					</Text>
 					<Table.ScrollContainer minWidth={320}>
 						<Table
-							striped
 							withTableBorder
-							highlightOnHover
 							className="profile-screen__table"
 						>
 							<Table.Thead>
@@ -245,7 +248,9 @@ export function ProfileScreen({ target }: Props) {
 												? formatScorePoints(row.entry.finalScore)
 												: '—'}
 										</Table.Td>
-										<Table.Td ta="right">{formatRank(row.rank)}</Table.Td>
+										<Table.Td ta="right">
+											<PodiumRankLabel rank={row.rank} />
+										</Table.Td>
 										<Table.Td ta="right" ff="monospace">
 											{row.entry
 												? formatElapsed(row.entry.elapsedMs)

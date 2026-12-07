@@ -1,5 +1,7 @@
 export function formatScorePoints(value: number): string {
-	return value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+	return value
+		.toLocaleString('en-US', { maximumFractionDigits: 0 })
+		.replace(/,/g, ' ');
 }
 
 export function formatTimeMultiplier(mult: number): string {

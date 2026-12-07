@@ -911,6 +911,109 @@
   letter-spacing: -0.02em;
 }
 
+.match-history-table__scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.match-history-table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'game stats';
+  gap: 0.15rem 0.5rem;
+  align-items: center;
+  border-bottom: 1px solid light-dark(
+    var(--mantine-color-gray-3),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.match-history-table--with-actions tbody tr {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'game stats actions';
+}
+
+.match-history-table tbody td {
+  border: none;
+}
+
+.match-history-table__when--inline,
+.match-history-table__time--inline,
+.leaderboard-table__mode--inline,
+.leaderboard-table__time--inline {
+  display: block;
+  margin-top: 0.1rem;
+}
+
+.match-history-table__game-col {
+  grid-area: game;
+  padding-block: 0.55rem 0.25rem;
+  padding-inline-start: 0.5rem;
+}
+
+.match-history-table__stats-col {
+  grid-area: stats;
+  padding-block: 0.55rem 0.25rem;
+  padding-inline-end: 0.5rem;
+}
+
+.match-history-table__actions-col {
+  grid-area: actions;
+  padding-block: 0.55rem 0.25rem;
+  padding-inline-end: 0.35rem;
+}
+
+.leaderboard-table tbody tr {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  gap: 0.15rem 0.5rem;
+  align-items: center;
+  padding-block: 0.35rem;
+  border-bottom: 1px solid light-dark(
+    var(--mantine-color-gray-3),
+    var(--mantine-color-dark-4)
+  );
+}
+
+.leaderboard-table--admin tbody tr {
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto auto;
+}
+
+.leaderboard-table tbody td {
+  border: none;
+}
+
+.leaderboard-table__rank-col {
+  padding-inline-start: 0.5rem;
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-table__player-col {
+  min-width: 0;
+  padding-block: 0.25rem;
+}
+
+.leaderboard-table__player-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.leaderboard-table__player-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-table__stats-col {
+  padding-inline-end: 0.5rem;
+  text-align: right;
+}
+
+.leaderboard-table__admin-col {
+  padding-inline-end: 0.35rem;
+}
+
 .leaderboard-table__scroll {
   -webkit-overflow-scrolling: touch;
 }
@@ -923,12 +1026,145 @@
   min-width: 0;
 }
 
+.leaderboard-table__avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+}
+
 .leaderboard-table__avatar {
   flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  font-size: 0.65rem;
+}
+
+.leaderboard-table__medal {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px light-dark(var(--mantine-color-body), var(--mantine-color-dark-7));
+  pointer-events: none;
+}
+
+.leaderboard-table__medal--1 {
+  background: linear-gradient(
+    145deg,
+    var(--mantine-color-yellow-3),
+    var(--mantine-color-yellow-6)
+  );
+  color: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-0));
+}
+
+.leaderboard-table__medal--2 {
+  background: linear-gradient(
+    145deg,
+    var(--mantine-color-gray-2),
+    var(--mantine-color-gray-5)
+  );
+  color: light-dark(var(--mantine-color-dark-7), var(--mantine-color-gray-0));
+}
+
+.leaderboard-table__medal--3 {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--mantine-color-orange-3) 70%, white),
+    var(--mantine-color-orange-7)
+  );
+  color: light-dark(var(--mantine-color-orange-9), var(--mantine-color-orange-0));
+}
+
+[data-mantine-color-scheme='dark'] .leaderboard-table__medal {
+  box-shadow:
+    0 0 0 1.5px var(--mantine-color-dark-9),
+    0 1px 3px rgb(0 0 0 / 0.55);
+}
+
+[data-mantine-color-scheme='dark'] .leaderboard-table__medal--1 {
+  background: linear-gradient(155deg, #f2d054 0%, #c9a01e 48%, #8f6b10 100%);
+  color: #201804;
+}
+
+[data-mantine-color-scheme='dark'] .leaderboard-table__medal--2 {
+  background: linear-gradient(155deg, #f0f3f6 0%, #b5bcc4 45%, #727b84 100%);
+  color: #161a1d;
+}
+
+[data-mantine-color-scheme='dark'] .leaderboard-table__medal--3 {
+  background: linear-gradient(155deg, #e8a56c 0%, #c47234 50%, #8b4a1e 100%);
+  color: #1c0f06;
+}
+
+.leaderboard-table__rank {
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-table__rank--podium-1 {
+  font-weight: 800;
+  color: light-dark(var(--mantine-color-yellow-8), var(--mantine-color-yellow-3));
+}
+
+.leaderboard-table__rank--podium-2 {
+  font-weight: 800;
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-gray-3));
+}
+
+.leaderboard-table__rank--podium-3 {
+  font-weight: 800;
+  color: light-dark(var(--mantine-color-orange-8), var(--mantine-color-orange-3));
+}
+
+.leaderboard-table__row--podium-1 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-yellow-1) 55%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--mantine-color-yellow-9) 14%, var(--mantine-color-dark-7))
+  ) !important;
+}
+
+.leaderboard-table__row--podium-2 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-gray-1) 70%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--mantine-color-gray-8) 12%, var(--mantine-color-dark-7))
+  ) !important;
+}
+
+.leaderboard-table__row--podium-3 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-orange-1) 55%, var(--mantine-color-body)),
+    color-mix(in srgb, var(--mantine-color-orange-9) 14%, var(--mantine-color-dark-7))
+  ) !important;
 }
 
 .leaderboard-table__row--you {
   background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6)) !important;
+}
+
+.leaderboard-table__row--you.leaderboard-table__row--podium-1 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-blue-0) 35%, var(--mantine-color-yellow-1)),
+    color-mix(in srgb, var(--mantine-color-blue-9) 18%, color-mix(in srgb, var(--mantine-color-yellow-9) 12%, var(--mantine-color-dark-6)))
+  ) !important;
+}
+
+.leaderboard-table__row--you.leaderboard-table__row--podium-2 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-blue-0) 40%, var(--mantine-color-gray-1)),
+    color-mix(in srgb, var(--mantine-color-blue-9) 18%, var(--mantine-color-dark-6))
+  ) !important;
+}
+
+.leaderboard-table__row--you.leaderboard-table__row--podium-3 {
+  background: light-dark(
+    color-mix(in srgb, var(--mantine-color-blue-0) 35%, var(--mantine-color-orange-1)),
+    color-mix(in srgb, var(--mantine-color-blue-9) 18%, color-mix(in srgb, var(--mantine-color-orange-9) 10%, var(--mantine-color-dark-6)))
+  ) !important;
 }
 
 .leaderboard-table__player-link {

@@ -1,9 +1,11 @@
 import { formatGameModeLine } from '@/constants/gameLabels';
+import { IconCheck, IconPlay, IconShare } from '@icons/UiIcons';
 import { buildReplayShareUrl, replayShareId } from '@matchHistory/replayUrl';
 import type { MatchHistoryEntry } from '@matchHistory/types';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
-import { Button, Group, Table, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Group, Table, Text, Tooltip } from '@mantine/core';
+import { useEffect, useRef, useState } from 'react';
 
 type Props = {
 	entries: MatchHistoryEntry[];
@@ -11,6 +13,8 @@ type Props = {
 	emptyMessage?: string;
 	onReplay?: (entry: MatchHistoryEntry) => void;
 };
+
+const COPY_FEEDBACK_MS = 2000;
 
 export function formatMatchFinishedAt(iso: string): string {
 	const date = new Date(iso);
@@ -37,6 +41,98 @@ async function copyReplayLink(shareId: string): Promise<boolean> {
 	return false;
 }
 
+function MatchHistoryRowActions({
+	entry,
+	onReplay,
+}: {
+	entry: MatchHistoryEntry;
+	onReplay: (entry: MatchHistoryEntry) => void;
+}) {
+	const [linkCopied, setLinkCopied] = useState(false);
+	const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const canReplay = entry.puzzleSnapshot !== null;
+	const shareId = replayShareId(entry);
+
+	useEffect(() => {
+		return () => {
+			if (copyResetRef.current !== null) {
+				clearTimeout(copyResetRef.current);
+			}
+		};
+	}, []);
+
+	if (!canReplay) {
+		return null;
+	}
+
+	const handleShareClick = async () => {
+		if (!shareId) return;
+		const ok = await copyReplayLink(shareId);
+		if (!ok) return;
+		if (copyResetRef.current !== null) {
+			clearTimeout(copyResetRef.current);
+		}
+		setLinkCopied(true);
+		copyResetRef.current = setTimeout(() => {
+			setLinkCopied(false);
+			copyResetRef.current = null;
+		}, COPY_FEEDBACK_MS);
+	};
+
+	return (
+		<Group gap={4} justify="flex-end" wrap="nowrap">
+			<Tooltip label="Replay" withArrow>
+				<ActionIcon
+					variant="subtle"
+					color="blue"
+					size="md"
+					aria-label="Replay"
+					onClick={() => onReplay(entry)}
+				>
+					<IconPlay width={18} height={18} />
+				</ActionIcon>
+			</Tooltip>
+			{shareId ? (
+				<Tooltip
+					label={linkCopied ? 'Copied to clipboard' : 'Copy share link'}
+					withArrow
+					opened={linkCopied ? true : undefined}
+				>
+					<ActionIcon
+						variant="subtle"
+						color={linkCopied ? 'teal' : 'gray'}
+						size="md"
+						aria-label={
+							linkCopied ? 'Share link copied' : 'Copy share link'
+						}
+						onClick={() => void handleShareClick()}
+					>
+						{linkCopied ? (
+							<IconCheck width={18} height={18} />
+						) : (
+							<IconShare width={18} height={18} />
+						)}
+					</ActionIcon>
+				</Tooltip>
+			) : (
+				<Tooltip
+					label="Sign in and sync to get a shareable link"
+					withArrow
+				>
+					<ActionIcon
+						variant="subtle"
+						size="md"
+						aria-label="Share link unavailable"
+						disabled
+					>
+						<IconShare width={18} height={18} />
+					</ActionIcon>
+				</Tooltip>
+			)}
+		</Group>
+	);
+}
+
 export function MatchHistoryTable({
 	entries,
 	maxHeight = 360,
@@ -52,88 +148,70 @@ export function MatchHistoryTable({
 	}
 
 	const showActions = Boolean(onReplay);
+	const scoreText = (entry: MatchHistoryEntry) =>
+		entry.score !== null ? formatScorePoints(entry.score.finalScore) : '—';
 
 	return (
-		<Table.ScrollContainer minWidth={320} maxHeight={maxHeight}>
+		<Table.ScrollContainer
+			minWidth={0}
+			maxHeight={maxHeight}
+			className="match-history-table__scroll"
+		>
 			<Table
-				striped
-				highlightOnHover
 				withTableBorder
-				className="match-history-table"
+				className={
+					showActions
+						? 'match-history-table match-history-table--with-actions'
+						: 'match-history-table'
+				}
 			>
-				<Table.Thead>
-					<Table.Tr>
-						<Table.Th>When</Table.Th>
-						<Table.Th>Game</Table.Th>
-						<Table.Th ta="right">Score</Table.Th>
-						<Table.Th ta="right">Time</Table.Th>
-						{showActions ? <Table.Th ta="right"> </Table.Th> : null}
-					</Table.Tr>
-				</Table.Thead>
 				<Table.Tbody>
 					{entries.map((entry) => {
-						const canReplay = entry.puzzleSnapshot !== null;
-						const shareId = replayShareId(entry);
+						const finishedLabel = formatMatchFinishedAt(entry.finishedAt);
+						const modeLabel = formatGameModeLine(
+							entry.gameVariant,
+							entry.difficulty,
+						);
 						return (
 							<Table.Tr key={entry.id}>
-								<Table.Td>
-									<Text size="sm">
-										{formatMatchFinishedAt(entry.finishedAt)}
+								<Table.Td className="match-history-table__game-col">
+									<Text size="sm" fw={500} className="match-history-table__mode">
+										{modeLabel}
+									</Text>
+									<Text
+										size="xs"
+										c="dimmed"
+										className="match-history-table__when--inline"
+									>
+										{finishedLabel}
 									</Text>
 								</Table.Td>
-								<Table.Td>
-									<Text size="sm">
-										{formatGameModeLine(
-											entry.gameVariant,
-											entry.difficulty,
-										)}
+								<Table.Td
+									ta="right"
+									ff="monospace"
+									className="match-history-table__stats-col"
+								>
+									<Text size="sm" fw={600} component="div">
+										{scoreText(entry)}
 									</Text>
-								</Table.Td>
-								<Table.Td ta="right" ff="monospace">
-									{entry.score !== null
-										? formatScorePoints(entry.score.finalScore)
-										: '—'}
-								</Table.Td>
-								<Table.Td ta="right" ff="monospace">
-									{formatElapsed(entry.elapsedMs)}
+									<Text
+										size="xs"
+										component="div"
+										c="dimmed"
+										className="match-history-table__time--inline"
+									>
+										{formatElapsed(entry.elapsedMs)}
+									</Text>
 								</Table.Td>
 								{showActions ? (
-									<Table.Td ta="right">
-										<Group gap={6} justify="flex-end" wrap="nowrap">
-											{canReplay ? (
-												<Button
-													size="compact-xs"
-													variant="light"
-													onClick={() => onReplay?.(entry)}
-												>
-													Play
-												</Button>
-											) : null}
-											{canReplay && shareId ? (
-												<Tooltip label="Copy share link" withArrow>
-													<Button
-														size="compact-xs"
-														variant="subtle"
-														onClick={() => void copyReplayLink(shareId)}
-													>
-														Share
-													</Button>
-												</Tooltip>
-											) : canReplay ? (
-												<Tooltip
-													label="Sign in and sync to get a shareable link"
-													withArrow
-												>
-													<Button
-														size="compact-xs"
-														variant="subtle"
-														disabled
-													>
-														Share
-													</Button>
-												</Tooltip>
-											) : null}
-										</Group>
+									<Table.Td
+										ta="right"
+										className="match-history-table__actions-col"
+									>
+										<MatchHistoryRowActions
+											entry={entry}
+											onReplay={onReplay!}
+										/>
 									</Table.Td>
 								) : null}
 							</Table.Tr>
