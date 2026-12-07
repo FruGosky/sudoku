@@ -18,6 +18,7 @@ The PWA stays on **GitHub Pages**. Supabase hosts **Auth**, **Postgres**, and **
    - [`20251206130000_daily_puzzle.sql`](../supabase/migrations/20251206130000_daily_puzzle.sql) (daily scores + `profiles.dailies_played`)
    - [`20251206140000_match_history_puzzle_snapshot.sql`](../supabase/migrations/20251206140000_match_history_puzzle_snapshot.sql) (replay layouts on `match_history`)
    - [`20251206150000_daily_score_one_attempt.sql`](../supabase/migrations/20251206150000_daily_score_one_attempt.sql) (one scored daily per day; no score updates)
+   - [`20251207140000_admin_leaderboard_delete.sql`](../supabase/migrations/20251207140000_admin_leaderboard_delete.sql) (admins can remove leaderboard rows in-game)
 
 **Admin model**
 

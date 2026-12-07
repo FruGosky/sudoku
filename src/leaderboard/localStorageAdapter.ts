@@ -25,6 +25,14 @@ function writeAll(entries: LeaderboardEntry[]): void {
 	localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
 }
 
+export function removeLocalLeaderboardEntryById(id: string): boolean {
+	const entries = readAll();
+	const next = entries.filter((entry) => entry.id !== id);
+	if (next.length === entries.length) return false;
+	writeAll(next);
+	return true;
+}
+
 export const localStorageLeaderboardAdapter: LeaderboardPort = {
 	list(): LeaderboardEntry[] {
 		return readAll();

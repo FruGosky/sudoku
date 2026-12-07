@@ -214,6 +214,25 @@ export type RemoteUpsertResult = {
 	previousBestFinalScore: number | null;
 };
 
+export async function deleteRemoteLeaderboardEntry(entry: {
+	userId: string;
+	gameVariant: GameVariant;
+	difficulty: Difficulty;
+}): Promise<boolean> {
+	const supabase = getSupabase();
+	if (!supabase) return false;
+	if (!getAuthSnapshot().user) return false;
+
+	const { error } = await supabase
+		.from('leaderboard_entries')
+		.delete()
+		.eq('user_id', entry.userId)
+		.eq('game_variant', entry.gameVariant)
+		.eq('difficulty', entry.difficulty);
+
+	return !error;
+}
+
 export async function upsertRemotePersonalBest(
 	input: UpsertPersonalBestInput,
 ): Promise<RemoteUpsertResult | null> {

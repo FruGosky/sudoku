@@ -1,4 +1,9 @@
-import { fetchGlobalLeaderboardPage } from '@/cloud/leaderboardRemote';
+import { cloudSync } from '@/cloud/sync/cloudSync';
+import {
+	deleteRemoteLeaderboardEntry,
+	fetchGlobalLeaderboardPage,
+} from '@/cloud/leaderboardRemote';
+import { invalidateUserLeaderboardEntries } from '@/cloud/userLeaderboardEntriesStore';
 import { isSupabaseConfigured } from '@/cloud/env';
 import { useAuth } from '@/cloud/auth/useAuth';
 import {
@@ -9,6 +14,7 @@ import {
 	type LeaderboardFilter,
 } from '@leaderboard/index';
 import { deviceOnlyLeaderboardEntries } from '@leaderboard/mergeDeviceEntries';
+import { removeLocalLeaderboardEntryById } from '@leaderboard/localStorageAdapter';
 import { LEADERBOARD_FETCH_CHUNK } from '@leaderboard/paginationConstants';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -36,6 +42,7 @@ export function useLeaderboardInfiniteScroll(
 	loadingMore: boolean;
 	hasMore: boolean;
 	loadMore: () => void;
+	removeEntry: (entry: LeaderboardEntry) => Promise<boolean>;
 	isGlobal: boolean;
 	isSignedIn: boolean;
 } {
@@ -48,6 +55,7 @@ export function useLeaderboardInfiniteScroll(
 	const [hasMore, setHasMore] = useState(true);
 	const [loading, setLoading] = useState(false);
 	const [loadingMore, setLoadingMore] = useState(false);
+	const [localListRevision, setLocalListRevision] = useState(0);
 	const requestGenRef = useRef(0);
 
 	const resetRemote = useCallback(() => {
@@ -91,7 +99,7 @@ export function useLeaderboardInfiniteScroll(
 		return sortLeaderboardEntries(
 			filterLeaderboardEntries(leaderboard.list(), filter),
 		);
-	}, [opened, remoteLeaderboard, filter]);
+	}, [opened, remoteLeaderboard, filter, localListRevision]);
 
 	const deviceOnly = useMemo(() => {
 		if (!opened || !remoteLeaderboard || user) return [];
@@ -166,12 +174,44 @@ export function useLeaderboardInfiniteScroll(
 		filter,
 	]);
 
+	const removeEntry = useCallback(
+		async (entry: LeaderboardEntry): Promise<boolean> => {
+			if (entry.userId && remoteLeaderboard) {
+				const ok = await deleteRemoteLeaderboardEntry({
+					userId: entry.userId,
+					gameVariant: entry.gameVariant,
+					difficulty: entry.difficulty,
+				});
+				if (!ok) return false;
+				setGlobalLoaded((prev) =>
+					prev.filter(
+						(row) =>
+							!(
+								row.userId === entry.userId &&
+								row.gameVariant === entry.gameVariant &&
+								row.difficulty === entry.difficulty
+							),
+					),
+				);
+				invalidateUserLeaderboardEntries(entry.userId);
+				void cloudSync.refreshGlobalLeaderboard();
+				return true;
+			}
+
+			const ok = removeLocalLeaderboardEntryById(entry.id);
+			if (ok) setLocalListRevision((n) => n + 1);
+			return ok;
+		},
+		[remoteLeaderboard],
+	);
+
 	return {
 		entries,
 		loading,
 		loadingMore,
 		hasMore: remoteLeaderboard ? remoteHasMore : localHasMore,
 		loadMore,
+		removeEntry,
 		isGlobal: remoteLeaderboard,
 		isSignedIn: user !== null,
 	};

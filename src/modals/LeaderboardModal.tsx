@@ -1,3 +1,4 @@
+import { useIsAdmin } from '@/admin/useIsAdmin';
 import {
 	DIFFICULTY_LABELS,
 	DIFFICULTY_OPTIONS,
@@ -16,20 +17,32 @@ import type { LeaderboardFilter } from '@leaderboard/index';
 import { formatElapsed } from '@utils/formatElapsed';
 import { formatScorePoints } from '@utils/formatScore';
 import {
+	ActionIcon,
 	Anchor,
 	Avatar,
 	Box,
+	Button,
 	Center,
 	Group,
 	Loader,
 	Modal,
 	NativeSelect,
+	Paper,
 	SegmentedControl,
 	Stack,
 	Table,
 	Text,
 } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import type { LeaderboardEntry } from '@leaderboard/types';
+import { useEffect, useMemo, useState } from 'react';
+
+function TrashIcon() {
+	return (
+		<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+			<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+		</svg>
+	);
+}
 
 type Props = {
 	opened: boolean;
@@ -50,6 +63,7 @@ const DIFF_FILTER_OPTIONS: { value: Difficulty | 'all'; label: string }[] = [
 const SCROLL_LOAD_THRESHOLD_PX = 64;
 
 export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
+	const isAdmin = useIsAdmin();
 	const playerName = usePlayerName();
 	const { user } = useAuth();
 	const { profile: accountProfile } = useAccountProfile();
@@ -69,9 +83,25 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 		loadingMore,
 		hasMore,
 		loadMore,
+		removeEntry,
 		isGlobal,
 		isSignedIn,
 	} = useLeaderboardInfiniteScroll(opened, filter);
+
+	const [confirmRemove, setConfirmRemove] = useState<LeaderboardEntry | null>(
+		null,
+	);
+	const [removeBusy, setRemoveBusy] = useState(false);
+	const [removeError, setRemoveError] = useState<string | null>(null);
+
+	const showAdminRemove = isAdmin && (isGlobal ? user !== null : true);
+
+	useEffect(() => {
+		if (opened) return;
+		setConfirmRemove(null);
+		setRemoveBusy(false);
+		setRemoveError(null);
+	}, [opened]);
 
 	const rows = useMemo(() => {
 		if (!opened) return [];
@@ -113,6 +143,70 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 						Global scores below. Your device scores appear with — in # until you
 						sign in.
 					</Text>
+				) : null}
+				{showAdminRemove ? (
+					<Text size="xs" c="dimmed">
+						Admin: use Remove to delete suspicious scores from the global board
+						{isGlobal ? '' : ' on this device'}.
+					</Text>
+				) : null}
+				{confirmRemove ? (
+					<Paper withBorder radius="md" p="sm">
+						<Stack gap="xs">
+							<Text size="sm">
+								Remove{' '}
+								<Text span fw={600}>
+									{confirmRemove.playerName}
+								</Text>
+								&apos;s{' '}
+								{formatGameModeLine(
+									confirmRemove.gameVariant,
+									confirmRemove.difficulty,
+								)}{' '}
+								score ({formatScorePoints(confirmRemove.finalScore)},{' '}
+								{formatElapsed(confirmRemove.elapsedMs)})?
+							</Text>
+							{removeError ? (
+								<Text size="sm" c="red">
+									{removeError}
+								</Text>
+							) : null}
+							<Group gap="xs">
+								<Button
+									size="xs"
+									color="red"
+									loading={removeBusy}
+									onClick={() => {
+										setRemoveBusy(true);
+										setRemoveError(null);
+										void removeEntry(confirmRemove).then((ok) => {
+											setRemoveBusy(false);
+											if (ok) {
+												setConfirmRemove(null);
+												return;
+											}
+											setRemoveError(
+												'Could not remove — check you are signed in as admin and the Supabase migration is applied.',
+											);
+										});
+									}}
+								>
+									Remove
+								</Button>
+								<Button
+									size="xs"
+									variant="default"
+									disabled={removeBusy}
+									onClick={() => {
+										setConfirmRemove(null);
+										setRemoveError(null);
+									}}
+								>
+									Cancel
+								</Button>
+							</Group>
+						</Stack>
+					</Paper>
 				) : null}
 				<Stack gap={6} className="leaderboard-modal__filter">
 					<Text size="xs" fw={600} tt="uppercase" c="dimmed">
@@ -191,6 +285,9 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 									<Table.Th>Mode</Table.Th>
 									<Table.Th ta="right">Score</Table.Th>
 									<Table.Th ta="right">Time</Table.Th>
+									{showAdminRemove ? (
+										<Table.Th w={44} aria-label="Admin actions" />
+									) : null}
 								</Table.Tr>
 							</Table.Thead>
 							<Table.Tbody>
@@ -213,6 +310,9 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 													: '—';
 									const avatarUrl =
 										entry.avatarUrl ?? (isYou ? selfAvatarUrl : null);
+									const canRemoveThisRow =
+										showAdminRemove &&
+										(isGlobal ? Boolean(entry.userId) : true);
 									return (
 										<Table.Tr
 											key={entry.id}
@@ -283,6 +383,28 @@ export function LeaderboardModal({ opened, onClose, onOpenProfile }: Props) {
 											<Table.Td ta="right" ff="monospace">
 												{formatElapsed(entry.elapsedMs)}
 											</Table.Td>
+											{showAdminRemove ? (
+												<Table.Td>
+													{canRemoveThisRow ? (
+														<ActionIcon
+															variant="subtle"
+															color="red"
+															size="sm"
+															aria-label={`Remove ${entry.playerName} score`}
+															disabled={
+																removeBusy ||
+																confirmRemove?.id === entry.id
+															}
+															onClick={() => {
+																setRemoveError(null);
+																setConfirmRemove(entry);
+															}}
+														>
+															<TrashIcon />
+														</ActionIcon>
+													) : null}
+												</Table.Td>
+											) : null}
 										</Table.Tr>
 									);
 								})}
