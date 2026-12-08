@@ -10,6 +10,7 @@ export type AppRoute =
 
 const PROFILE_SEGMENT = /^\/profile\/([^/]+)\/?$/;
 const REPLAY_SEGMENT = /^\/replay\/([^/]+)\/?$/;
+const PRIVACY_SEGMENT = /^\/privacy\/?$/;
 
 /** Path after the Vite base, always starting with `/`. */
 export function pathnameWithinBase(
@@ -23,6 +24,14 @@ export function pathnameWithinBase(
 	if (!pathname.startsWith(prefix)) return pathname || '/';
 	const rest = pathname.slice(prefix.length);
 	return rest === '' ? '/' : rest.startsWith('/') ? rest : `/${rest}`;
+}
+
+/** Static legal page bundled under `public/privacy/` — not an in-app React route. */
+export function isPrivacyPolicyPath(
+	pathname: string,
+	baseUrl: string = import.meta.env.BASE_URL,
+): boolean {
+	return PRIVACY_SEGMENT.test(pathnameWithinBase(pathname, baseUrl));
 }
 
 export function parseAppRoute(

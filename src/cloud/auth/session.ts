@@ -1,4 +1,6 @@
 import { getAuthRedirectUrl } from '@/cloud/auth/authRedirectUrl';
+import { isCapacitorApp } from '@/platform/capacitorApp';
+import { signInWithGoogleNative } from '@/cloud/auth/nativeOAuth';
 import {
 	friendlyAuthErrorMessage,
 	normalizeAuthEmail,
@@ -83,6 +85,9 @@ function ensureAuthListener(): void {
 }
 
 export async function signInWithGoogle(): Promise<{ error: string | null }> {
+	if (isCapacitorApp()) {
+		return signInWithGoogleNative();
+	}
 	const supabase = getSupabase();
 	if (!supabase) {
 		return { error: 'Cloud sign-in is not configured.' };

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="robots" content="index,follow" />
+		<title>Privacy Policy — Sudoku</title>
+		<meta
+			name="description"
+			content="Privacy Policy for Sudoku (Classic &amp; Killer Sudoku) by FruGosky."
+		/>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--text: #1a1b1e;
+				--muted: #5c5f66;
+				--border: #dee2e6;
+				--link: #228be6;
+				--bg: #fff;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--text: #c1c2c5;
+					--muted: #909296;
+					--border: #373a40;
+					--link: #4dabf7;
+					--bg: #1a1b1e;
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font-family:
+					system-ui,
+					-apple-system,
+					'Segoe UI',
+					Roboto,
+					Helvetica,
+					Arial,
+					sans-serif;
+				line-height: 1.55;
+				color: var(--text);
+				background: var(--bg);
+			}
+			main {
+				max-width: 44rem;
+				margin: 0 auto;
+				padding: 1.5rem 1.25rem 3rem;
+			}
+			h1 {
+				font-size: 1.75rem;
+				line-height: 1.25;
+				margin: 0 0 0.35rem;
+			}
+			.meta {
+				color: var(--muted);
+				font-size: 0.9rem;
+				margin-bottom: 1.75rem;
+			}
+			h2 {
+				font-size: 1.15rem;
+				margin: 1.75rem 0 0.5rem;
+			}
+			h3 {
+				font-size: 1.02rem;
+				margin: 1rem 0 0.35rem;
+			}
+			p,
+			li {
+				font-size: 0.98rem;
+			}
+			ul {
+				padding-left: 1.25rem;
+			}
+			a {
+				color: var(--link);
+			}
+			.back {
+				display: inline-block;
+				margin-bottom: 1rem;
+				font-size: 0.9rem;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				font-size: 0.9rem;
+				margin: 0.75rem 0;
+			}
+			th,
+			td {
+				border: 1px solid var(--border);
+				padding: 0.45rem 0.55rem;
+				text-align: left;
+				vertical-align: top;
+			}
+			th {
+				background: color-mix(in srgb, var(--border) 35%, transparent);
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<a class="back" href="../">← Back to Sudoku</a>
+			<h1>Privacy Policy</h1>
+			<p class="meta">
+				App: <strong>Sudoku</strong> (Classic &amp; Killer Sudoku)<br />
+				Android package: <code>com.frugosky.sudoku</code><br />
+				Data controller: <strong>FruGosky</strong> (app developer)<br />
+				Last updated: <strong>December 9, 2026</strong>
+			</p>
+
+			<p>
+				This policy describes what data we process when you use Sudoku (web app,
+				installable PWA, and Android app), how we use it, and who may receive it.
+				You can play without an account — in that case most data stays on your
+				device. An online account is <strong>optional</strong> and powers features
+				such as the global leaderboard and synced match history.
+			</p>
+
+			<h2>1. Data we collect</h2>
+			<h3>1.1. On your device (without signing in)</h3>
+			<p>
+				When you play as a guest, the app stores data locally in
+				<strong>localStorage</strong> (browser) or app storage (Android),
+				including:
+			</p>
+			<ul>
+				<li>chosen player name (optional, for display in the game);</li>
+				<li>in-progress game save (grid, notes, timer, lives);</li>
+				<li>local match history and best scores;</li>
+				<li>settings: light/dark theme, sound on/off;</li>
+				<li>
+					whether you already completed a given daily puzzle (so the score is not
+					counted twice).
+				</li>
+			</ul>
+			<p>
+				This data is <strong>not sent to our servers</strong> until you sign in
+				and use cloud sync.
+			</p>
+
+			<h3>1.2. When you sign in (optional account)</h3>
+			<p>If you use Google or email/password sign-in, we process:</p>
+			<ul>
+				<li>
+					account identifier (<code>UUID</code>), email address, and session data
+					(provided via our authentication provider);
+				</li>
+				<li>
+					display name you choose (up to 20 characters), visible on leaderboards and
+					profiles;
+				</li>
+				<li>
+					profile photo — from your Google account or an image you upload (JPEG,
+					PNG, or WebP), stored in the cloud;
+				</li>
+				<li>
+					global leaderboard entries (game mode, difficulty, score, time, date);
+				</li>
+				<li>
+					match history: outcome, time, difficulty, optional puzzle snapshot for
+					replay — some history may be <strong>publicly readable</strong> on your
+					profile;
+				</li>
+				<li>daily puzzle scores linked to your account.</li>
+			</ul>
+
+			<h3>1.3. What we do not collect</h3>
+			<ul>
+				<li>
+					no in-app chat, voice messaging, or file sharing between users;
+				</li>
+				<li>
+					no GPS location, microphone, or camera access (except picking a gallery
+					image for your avatar on Android);
+				</li>
+				<li>no proprietary analytics or advertising trackers in the app code.</li>
+			</ul>
+
+			<h2>2. How we use data</h2>
+			<table>
+				<thead>
+					<tr>
+						<th>Purpose</th>
+						<th>Data</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<td>Offline play and resume</td>
+						<td>Local device storage</td>
+					</tr>
+					<tr>
+						<td>Sign-in and session</td>
+						<td>Email, session token, account ID</td>
+					</tr>
+					<tr>
+						<td>Global leaderboard and public profile</td>
+						<td>Name, avatar, scores, history (as exposed in the app)</td>
+					</tr>
+					<tr>
+						<td>Daily puzzle and fair play (one scored attempt per day)</td>
+						<td>Daily puzzle ID, score</td>
+					</tr>
+					<tr>
+						<td>Security and moderation (admins)</td>
+						<td>Publicly visible profile content</td>
+					</tr>
+					<tr>
+						<td>Support and privacy rights requests</td>
+						<td>Contact details you provide</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h2>3. Legal bases (EEA/UK GDPR)</h2>
+			<p>
+				Where GDPR applies, we rely on: <strong>contract</strong> (providing
+				account and cloud features), <strong>consent</strong> (sign-in, optional
+				custom avatar), <strong>legitimate interests</strong> (abuse prevention,
+				operating the leaderboard when you choose to participate), and
+				<strong>legal obligation</strong> where required.
+			</p>
+
+			<h2>4. Sharing with third parties</h2>
+			<p>
+				We do not sell your personal data. We use these service
+				<strong>processors</strong>:
+			</p>
+			<ul>
+				<li>
+					<strong>Supabase, Inc.</strong> — authentication, database (Postgres),
+					and file storage (avatars).
+					<a
+						href="https://supabase.com/privacy"
+						rel="noopener noreferrer"
+						target="_blank"
+						>supabase.com/privacy</a
+					>
+				</li>
+				<li>
+					<strong>Google LLC</strong> — if you choose “Continue with Google”:
+					OAuth sign-in and optionally your Google name/photo.
+					<a
+						href="https://policies.google.com/privacy"
+						rel="noopener noreferrer"
+						target="_blank"
+						>policies.google.com/privacy</a
+					>
+				</li>
+				<li>
+					<strong>GitHub Pages (Microsoft)</strong> — hosts the public game site
+					and this policy (does not receive gameplay data from the app).
+				</li>
+			</ul>
+			<p>
+				Other players may <strong>see</strong> (not receive via messaging) your
+				display name, avatar, and published scores/history on leaderboards and
+				profile pages.
+			</p>
+
+			<h2>5. International transfers</h2>
+			<p>
+				Processors (e.g. Supabase, Google) may process data in the US or other
+				countries. They use safeguards such as standard contractual clauses
+				described in their policies.
+			</p>
+
+			<h2>6. Retention</h2>
+			<ul>
+				<li>
+					Local data — until you clear app/browser storage or uninstall the app.
+				</li>
+				<li>
+					Cloud account data — until you request deletion, or longer if required by
+					law.
+				</li>
+				<li>Session tokens — while your account is active or until sign-out.</li>
+			</ul>
+
+			<h2>7. Your rights</h2>
+			<p>
+				Depending on where you live, you may have rights to access, rectify,
+				delete, restrict, port, or object to processing, and to withdraw consent.
+				You may lodge a complaint with a supervisory authority (e.g. your local
+				data protection office).
+			</p>
+			<p><strong>Deleting your cloud account and data:</strong></p>
+			<ul>
+				<li>sign out in the app (ends the session on that device);</li>
+				<li>
+					to delete the account and server-side data, contact us (see section 13)
+					— we may verify your identity (e.g. from your account email).
+				</li>
+			</ul>
+
+			<h2>8. User-generated content</h2>
+			<p>
+				You may set a display name and profile photo visible to other players. Do
+				not post illegal, abusive, or infringing content. Admins may edit or
+				remove profiles that violate the rules. Reports:
+				<a
+					href="https://github.com/FruGosky/sudoku/issues"
+					rel="noopener noreferrer"
+					target="_blank"
+					>GitHub Issues</a
+				>.
+			</p>
+
+			<h2>9. Children</h2>
+			<p>
+				The app is not directed at children under 13 (or the digital consent age
+				in your country). We do not knowingly collect data from children. If you
+				believe we have, contact us and we will delete it.
+			</p>
+
+			<h2>10. Security</h2>
+			<p>
+				We use HTTPS, a reputable authentication provider, and database access
+				rules (Row Level Security). No internet transmission is 100% secure; use
+				a strong password for email sign-in.
+			</p>
+
+			<h2>11. Cookies and similar technologies</h2>
+			<p>
+				The app mainly uses <strong>localStorage</strong> and a
+				<strong>service worker</strong> (PWA cache for offline play). Sign-in may
+				use session mechanisms from our auth provider (Supabase). We do not use
+				advertising cookies.
+			</p>
+
+			<h2>12. Changes</h2>
+			<p>
+				We may update this policy. The new version will be posted at this URL with
+				an updated date. For material changes we may notify you in the app.
+			</p>
+
+			<h2>13. Contact</h2>
+			<p>
+				Privacy questions and data requests:
+				<a
+					href="https://github.com/FruGosky/sudoku/issues"
+					rel="noopener noreferrer"
+					target="_blank"
+					>github.com/FruGosky/sudoku/issues</a
+				>
+				(subject: “Privacy”). Include your account email if the request relates to
+				your game account.
+			</p>
+			<p>
+				Game site:
+				<a href="https://frugosky.github.io/sudoku/">frugosky.github.io/sudoku</a>
+			</p>
+		</main>
+	</body>
+</html>

@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { isCapacitorApp } from '@/platform/capacitorApp';
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from '@/cloud/env';
 
 let client: SupabaseClient | null = null;
@@ -10,7 +11,8 @@ export function getSupabase(): SupabaseClient | null {
 			auth: {
 				persistSession: true,
 				autoRefreshToken: true,
-				detectSessionInUrl: true,
+				// Native Google sign-in returns via deep link (nativeOAuth), not WebView URL.
+				detectSessionInUrl: !isCapacitorApp(),
 			},
 		});
 	}

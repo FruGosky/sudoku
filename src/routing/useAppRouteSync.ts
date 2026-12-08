@@ -9,6 +9,7 @@ import { gamePersistence } from '@persistence/index';
 import {
 	appRoutesEqual,
 	buildAppPath,
+	isPrivacyPolicyPath,
 	parseAppRoute,
 	type AppRoute,
 } from '@/routing/appRoutes';
@@ -150,6 +151,9 @@ function applyRouteToStore(
 function correctedRouteFromLocation(): AppRoute {
 	const parsed = parseAppRoute(window.location.pathname);
 	if (parsed) return parsed;
+	if (isPrivacyPolicyPath(window.location.pathname)) {
+		return { kind: 'home' };
+	}
 	writeHistory({ kind: 'home' }, 'replace');
 	return { kind: 'home' };
 }
@@ -176,6 +180,10 @@ export function useAppRouteSync(isBootstrapped: boolean): void {
 
 	useEffect(() => {
 		if (!isBootstrapped || initialApplied.current) return;
+		if (isPrivacyPolicyPath(window.location.pathname)) {
+			initialApplied.current = true;
+			return;
+		}
 		if (isSupabaseConfigured() && !authReady) return;
 		initialApplied.current = true;
 
@@ -207,6 +215,7 @@ export function useAppRouteSync(isBootstrapped: boolean): void {
 
 		return useSudokuStore.subscribe((state) => {
 			if (routeSyncMuted) return;
+			if (isPrivacyPolicyPath(window.location.pathname)) return;
 
 			const route = routeFromStore(state, selfUserId);
 			const current = parseAppRoute(window.location.pathname);

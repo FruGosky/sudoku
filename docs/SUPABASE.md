@@ -82,6 +82,16 @@ In the app: home or account menu → **Sign in with email** → create account o
    - **Redirect URLs** (allow list):
      - `http://localhost:5173/**`
      - `https://<user>.github.io/sudoku/**`
+     - `com.frugosky.sudoku://auth/callback`
+     - `com.frugosky.sudoku://**` (wildcard — needed if Supabase appends extra query params)
+
+Google OAuth **client** redirect URIs stay Supabase-only (`…/auth/v1/callback`). The custom scheme is only the post-login return URL into the installed app.
+
+### Capacitor (Google Play) sign-in
+
+The Android app opens Google OAuth in the system browser, then Supabase redirects to `com.frugosky.sudoku://auth/callback?code=…`, which reopens the app and exchanges the code for a session. Web / GitHub Pages keep the normal in-tab redirect; no separate backend.
+
+After changing auth code: `npm run build`, `npx cap sync`, reinstall from Android Studio.
 
 ## 3. App env vars
 

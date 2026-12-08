@@ -2,7 +2,7 @@
   "name": "sudoku",
   "private": true,
   "license": "UNLICENSED",
-  "version": "1.1.124",
+  "version": "1.1.129",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -39,6 +39,11 @@
     "workbox-strategies": "^7.4.1"
   },
   "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^9.1.0",
     "@mantine/core": "^9.9.0",
     "@mantine/hooks": "^9.9.0",
     "@supabase/supabase-js": "^2.120.0",

@@ -13,6 +13,8 @@ import {
 	UnstyledButton,
 	useMantineColorScheme,
 } from '@mantine/core';
+import { privacyPolicyUrl } from '@/constants/legalUrls';
+import { openExternalUrl } from '@/platform/openExternalUrl';
 import { useState } from 'react';
 
 type Props = {
@@ -151,6 +153,14 @@ export function UserAccountMenu({
 					onClick={() => toggleColorScheme()}
 				>
 					{isDark ? 'Light mode' : 'Dark mode'}
+				</Menu.Item>
+
+				<Menu.Item
+					onClick={() => {
+						void openExternalUrl(privacyPolicyUrl());
+					}}
+				>
+					Privacy policy
 				</Menu.Item>
 
 				{user ? (
