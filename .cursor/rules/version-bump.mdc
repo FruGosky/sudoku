@@ -20,6 +20,8 @@ alwaysApply: true
 1. Edit `package.json` `version`.
 2. Update the **root** package entries in `package-lock.json` (the `"version"` fields for the `sudoku` package at the top of the lockfile — not dependency versions).
 
+Do **not** hardcode the version in `README.md` — the version badge reads `package.json` from the default branch on GitHub (`shields.io/github/package-json`). No README edit on bump.
+
 ## Skip patch bump
 
 Only if the agent made **no** file changes, or the user said not to bump.

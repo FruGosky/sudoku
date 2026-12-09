@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="https://github.com/FruGosky/sudoku/actions/workflows/deploy-pages.yml"><img src="https://github.com/FruGosky/sudoku/actions/workflows/deploy-pages.yml/badge.svg" alt="Deploy status" /></a>
-  <img src="https://img.shields.io/badge/version-1.1.122-blue?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/github/package-json/v/FruGosky/sudoku?style=flat-square&label=version" alt="Version from package.json" />
   <img src="https://img.shields.io/badge/license-Proprietary-red?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/PWA-enabled-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA" />
 </p>
