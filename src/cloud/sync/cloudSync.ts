@@ -22,6 +22,7 @@ import {
 	refreshUserLeaderboardEntries,
 } from '@/cloud/userLeaderboardEntriesStore';
 import { clearUserMatchHistoryCache } from '@/cloud/userMatchHistoryStore';
+import { accountNeedsPrivacyAcceptance } from '@/cloud/profileStore';
 import {
 	clearAccountProfile,
 	getAccountProfile,
@@ -139,10 +140,17 @@ async function runOnAuthChange(): Promise<void> {
 	}
 
 	if (authMergeDoneForUser !== user.id) {
-		authMergeDoneForUser = user.id;
 		patchSyncStatus({ syncing: true, lastError: null });
 		try {
 			await refreshAccountProfile({ force: true });
+			if (accountNeedsPrivacyAcceptance()) {
+				patchSyncStatus({
+					syncing: false,
+					pendingCount: pendingQueueSize(),
+				});
+				return;
+			}
+			authMergeDoneForUser = user.id;
 			if (isOnline()) {
 				await refreshUserLeaderboardEntries(user.id, { force: true });
 				const syncedClientIds = await mergeLocalMatchHistoryWithRemote();
@@ -202,6 +210,7 @@ export const cloudSync = {
 
 	async queueLeaderboardUpsert(input: UpsertPersonalBestInput): Promise<void> {
 		if (!isSupabaseConfigured() || !hasSession()) return;
+		if (accountNeedsPrivacyAcceptance()) return;
 		if (!isOnline()) {
 			enqueuePending({ type: 'leaderboard', input });
 			patchSyncStatus({ pendingCount: pendingQueueSize() });
@@ -231,6 +240,7 @@ export const cloudSync = {
 		input: UpsertDailyScoreInput,
 	): Promise<UpsertDailyScoreResult | null> {
 		if (!isSupabaseConfigured() || !hasSession()) return null;
+		if (accountNeedsPrivacyAcceptance()) return null;
 		if (!isOnline()) {
 			enqueuePending({ type: 'daily', input });
 			patchSyncStatus({ pendingCount: pendingQueueSize() });
@@ -263,6 +273,7 @@ export const cloudSync = {
 		clientId: string,
 	): Promise<void> {
 		if (!isSupabaseConfigured() || !hasSession()) return;
+		if (accountNeedsPrivacyAcceptance()) return;
 		if (!isOnline()) {
 			enqueuePending({ type: 'match', input, clientId });
 			patchSyncStatus({ pendingCount: pendingQueueSize() });

@@ -7,11 +7,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
-const appVersion = (
-	JSON.parse(
-		readFileSync(path.join(rootDir, 'package.json'), 'utf-8'),
-	) as { version: string }
-).version;
+const pkg = JSON.parse(
+	readFileSync(path.join(rootDir, 'package.json'), 'utf-8'),
+) as { version: string; privacyPolicyVersion?: string };
+const appVersion = pkg.version;
+const privacyPolicyVersion = pkg.privacyPolicyVersion ?? '1';
 
 /** Set to `/your-repo-name/` for GitHub Project Pages; `/` for root site or Railway. */
 const base = process.env.VITE_BASE_PATH ?? '/';
@@ -54,6 +54,7 @@ export default defineConfig({
 	base,
 	define: {
 		__APP_VERSION__: JSON.stringify(appVersion),
+		__PRIVACY_POLICY_VERSION__: JSON.stringify(privacyPolicyVersion),
 	},
 	plugins: [
 		react(),

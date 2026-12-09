@@ -1,4 +1,5 @@
 import {
+	accountNeedsPrivacyAcceptance,
 	accountNeedsUsername,
 	getAccountProfile,
 	subscribeAccountProfile,
@@ -18,5 +19,6 @@ export function useAccountProfile() {
 	return {
 		profile,
 		needsUsername: user !== null && accountNeedsUsername(),
+		needsPrivacyAcceptance: user !== null && accountNeedsPrivacyAcceptance(),
 	};
 }

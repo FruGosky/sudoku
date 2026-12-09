@@ -25,3 +25,7 @@ Do **not** hardcode the version in `README.md` — the version badge reads `pack
 ## Skip patch bump
 
 Only if the agent made **no** file changes, or the user said not to bump.
+
+## Privacy policy version (separate)
+
+App `"version"` and `"privacyPolicyVersion"` are **independent**. See rule `privacy-policy-version.mdc`. Do not bump `privacyPolicyVersion` when only the app code changes.

@@ -1,6 +1,6 @@
 import { useIsAdmin } from '@/admin/useIsAdmin';
 import { resolveProfileAvatarUrl } from '@/cloud/avatar/resolveAvatarUrl';
-import { signInWithGoogle, signOut } from '@/cloud/auth/session';
+import { signOut } from '@/cloud/auth/session';
 import { useAccountProfile } from '@/cloud/hooks/useAccountProfile';
 import { useAuth } from '@/cloud/auth/useAuth';
 import { IconMoon, IconPerson, IconSun } from '@icons/UiIcons';
@@ -15,12 +15,11 @@ import {
 } from '@mantine/core';
 import { privacyPolicyUrl } from '@/constants/legalUrls';
 import { openExternalUrl } from '@/platform/openExternalUrl';
-import { useState } from 'react';
 
 type Props = {
 	onOpenMatchHistory: () => void;
 	onOpenProfile: () => void;
-	onOpenEmailAuth: () => void;
+	onOpenAccountAuth: () => void;
 	onOpenAdmin?: () => void;
 	onOpenAdminUsers?: () => void;
 };
@@ -28,7 +27,7 @@ type Props = {
 export function UserAccountMenu({
 	onOpenMatchHistory,
 	onOpenProfile,
-	onOpenEmailAuth,
+	onOpenAccountAuth,
 	onOpenAdmin,
 	onOpenAdminUsers,
 }: Props) {
@@ -37,8 +36,6 @@ export function UserAccountMenu({
 	const { profile } = useAccountProfile();
 	const { colorScheme, toggleColorScheme } = useMantineColorScheme();
 	const isDark = colorScheme === 'dark';
-	const [signInBusy, setSignInBusy] = useState(false);
-	const [signInError, setSignInError] = useState<string | null>(null);
 
 	const localName = usePlayerName();
 	const avatarUrl = user
@@ -119,33 +116,6 @@ export function UserAccountMenu({
 					<Menu.Item onClick={onOpenAdmin}>Admins</Menu.Item>
 				) : null}
 
-				{configured && !user ? (
-					<>
-						<Menu.Item
-							disabled={signInBusy}
-							onClick={() => {
-								setSignInBusy(true);
-								setSignInError(null);
-								void signInWithGoogle().then(({ error }) => {
-									setSignInBusy(false);
-									if (error) setSignInError(error);
-								});
-							}}
-						>
-							{signInBusy ? 'Opening Google…' : 'Continue with Google'}
-						</Menu.Item>
-						<Menu.Item onClick={onOpenEmailAuth}>
-							Sign in with email
-						</Menu.Item>
-					</>
-				) : null}
-
-				{signInError ? (
-					<Text size="xs" c="red" px="sm" py={4}>
-						{signInError}
-					</Text>
-				) : null}
-
 				<Menu.Divider className="account-menu__divider" />
 
 				<Menu.Item
@@ -173,6 +143,13 @@ export function UserAccountMenu({
 							}}
 						>
 							Sign out
+						</Menu.Item>
+					</>
+				) : configured ? (
+					<>
+						<Menu.Divider className="account-menu__divider" />
+						<Menu.Item onClick={onOpenAccountAuth}>
+							Log in or register
 						</Menu.Item>
 					</>
 				) : null}

@@ -15,6 +15,7 @@ import { ProfileScreen } from '@components/ProfileScreen';
 import { MatchHistoryModal } from '@modals/MatchHistoryModal';
 import { EmailAuthModal } from '@modals/EmailAuthModal';
 import { PlayerNameModal } from '@modals/PlayerNameModal';
+import { PrivacyPolicyModal } from '@modals/PrivacyPolicyModal';
 import { IconChevronLeft } from '@icons/UiIcons';
 import { APP_VERSION } from '@/constants/appVersion';
 import { useSudokuStore } from '@stores/useSudokuStore';
@@ -59,10 +60,10 @@ export default function App() {
 	const { passwordRecovery } = useAuth();
 	const [editPlayerName, setEditPlayerName] = useState(false);
 	const [matchHistoryOpen, setMatchHistoryOpen] = useState(false);
-	const [emailAuthOpen, setEmailAuthOpen] = useState(false);
+	const [accountAuthOpen, setAccountAuthOpen] = useState(false);
 
 	useEffect(() => {
-		if (passwordRecovery) setEmailAuthOpen(true);
+		if (passwordRecovery) setAccountAuthOpen(true);
 	}, [passwordRecovery]);
 
 	useEffect(() => {
@@ -236,7 +237,7 @@ export default function App() {
 								onOpenProfile={() =>
 									requestOpenProfile({ kind: 'self' })
 								}
-								onOpenEmailAuth={() => setEmailAuthOpen(true)}
+								onOpenAccountAuth={() => setAccountAuthOpen(true)}
 								onOpenAdmin={() => openAdminPanel()}
 								onOpenAdminUsers={() => openAdminUsers()}
 							/>
@@ -264,7 +265,7 @@ export default function App() {
 						<HomeScreen
 							onEditPlayerName={() => setEditPlayerName(true)}
 							onOpenMatchHistory={() => setMatchHistoryOpen(true)}
-							onOpenEmailAuth={() => setEmailAuthOpen(true)}
+							onOpenAccountAuth={() => setAccountAuthOpen(true)}
 						/>
 					) : onDaily ? (
 						<DailyScreen
@@ -308,9 +309,10 @@ export default function App() {
 			</Container>
 			<GameModalsLoader />
 			<EmailAuthModal
-				opened={emailAuthOpen}
-				onClose={() => setEmailAuthOpen(false)}
+				opened={accountAuthOpen}
+				onClose={() => setAccountAuthOpen(false)}
 			/>
+			<PrivacyPolicyModal />
 			<PlayerNameModal
 				editOpen={editPlayerName}
 				onEditClose={() => setEditPlayerName(false)}

@@ -1,0 +1,35 @@
+---
+description: Privacy policy version bumps, document sync, and user notification
+alwaysApply: true
+---
+
+# Privacy policy version
+
+**Source of truth:** `package.json` `"privacyPolicyVersion"` (string, e.g. `"1"`, `"2"`). The app reads it at build time via `__PRIVACY_POLICY_VERSION__` in `vite.config.ts` — do not hardcode in `src/constants/privacyPolicyVersion.ts`.
+
+**Independent of app semver:** `package.json` `"version"` bumps on every agent session that changes the repo. `privacyPolicyVersion` bumps **only** when the privacy policy **document** changes.
+
+## When to bump `privacyPolicyVersion`
+
+- New or changed data processing, sharing, purposes, retention, rights, or children/UGC wording in the policy.
+- Not for app-only changes (UI, bugs, gameplay) that do not alter the policy text.
+
+Increment in a sensible way (e.g. `"1"` → `"2"`, or semver if you prefer — stay consistent).
+
+## Files to keep in sync on a policy change
+
+1. `package.json` — `privacyPolicyVersion`
+2. `public/privacy/index.html` — meta **Policy version**, **Last updated**, and any changed sections
+3. `src/legal/PrivacyPolicyDocument.tsx` — same substance as the HTML (in-app scroll modal)
+
+## User notification (required)
+
+Whenever you bump `privacyPolicyVersion`, **tell the user in the session summary**:
+
+- new version number,
+- what changed in plain language (bullet list),
+- that signed-in users will see the acceptance modal again until they accept.
+
+## Acceptance in the app
+
+Stored per account: `profiles.privacy_policy_accepted_version` must equal current `privacyPolicyVersion`. Guests are not prompted.

@@ -10,7 +10,11 @@ import {
 	validateAuthPassword,
 	validateAuthPasswordConfirm,
 } from '@/cloud/auth/validateEmailAuth';
+import { PrivacyPolicyConsent } from '@components/PrivacyPolicyConsent';
+import { acceptCurrentPrivacyPolicy } from '@/cloud/profiles';
+import { patchAccountProfile } from '@/cloud/profileStore';
 import { useAuth } from '@/cloud/auth/useAuth';
+import { cloudSync } from '@/cloud/sync/cloudSync';
 import {
 	Anchor,
 	Button,
@@ -46,15 +50,22 @@ export function EmailAuthModal({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
+	const [privacyAccepted, setPrivacyAccepted] = useState(false);
+	const [privacyConsentError, setPrivacyConsentError] = useState<
+		string | null
+	>(null);
 
 	const effectiveMode: Mode = passwordRecovery ? 'recovery' : mode;
 	const canDismiss = effectiveMode !== 'recovery';
+	const needsPrivacyConsent = effectiveMode === 'signUp';
 
 	useEffect(() => {
 		if (!opened) return;
 		setMode(initialMode);
 		setError(null);
 		setNotice(null);
+		setPrivacyAccepted(false);
+		setPrivacyConsentError(null);
 	}, [opened, initialMode]);
 
 	useEffect(() => {
@@ -74,6 +85,16 @@ export function EmailAuthModal({
 	function switchMode(next: Mode): void {
 		setMode(next);
 		resetFields();
+		if (next !== 'signUp') {
+			setPrivacyAccepted(false);
+			setPrivacyConsentError(null);
+		}
+	}
+
+	function ensurePrivacyAccepted(): boolean {
+		if (!needsPrivacyConsent || privacyAccepted) return true;
+		setPrivacyConsentError('You must accept the Privacy Policy to continue.');
+		return false;
 	}
 
 	async function handleSignIn(): Promise<void> {
@@ -99,6 +120,7 @@ export function EmailAuthModal({
 	}
 
 	async function handleSignUp(): Promise<void> {
+		if (!ensurePrivacyAccepted()) return;
 		const emailError = validateAuthEmail(email);
 		if (emailError) {
 			setError(emailError);
@@ -131,6 +153,11 @@ export function EmailAuthModal({
 			);
 			switchMode('signIn');
 			return;
+		}
+		const accepted = await acceptCurrentPrivacyPolicy();
+		if (accepted) {
+			patchAccountProfile(accepted);
+			void cloudSync.onAuthChange();
 		}
 		onClose();
 	}
@@ -192,7 +219,7 @@ export function EmailAuthModal({
 				? 'Reset password'
 				: effectiveMode === 'recovery'
 					? 'Choose a new password'
-					: 'Sign in with email';
+					: 'Log in or register';
 
 	return (
 		<Modal
@@ -222,6 +249,18 @@ export function EmailAuthModal({
 						</Text>
 					)}
 				</Stack>
+
+				{needsPrivacyConsent ? (
+					<PrivacyPolicyConsent
+						checked={privacyAccepted}
+						onChange={(next) => {
+							setPrivacyAccepted(next);
+							if (next) setPrivacyConsentError(null);
+						}}
+						disabled={busy}
+						error={privacyConsentError}
+					/>
+				) : null}
 
 				{effectiveMode !== 'recovery' ? (
 					<TextInput
@@ -354,6 +393,7 @@ export function EmailAuthModal({
 							loading={busy}
 							disabled={user !== null}
 							onClick={() => {
+								if (!ensurePrivacyAccepted()) return;
 								setBusy(true);
 								setError(null);
 								void signInWithGoogle().then(({ error: googleError }) => {

@@ -17,11 +17,16 @@ type Props = {
 export function PlayerNameModal({ editOpen, onEditClose }: Props) {
 	const storedName = usePlayerName();
 	const { user } = useAuth();
-	const { profile, needsUsername } = useAccountProfile();
+	const { profile, needsUsername, needsPrivacyAcceptance } =
+		useAccountProfile();
 	const gameModal = useSudokuStore((s) => s.openedModal);
 	const isFirstSetup = storedName === null && !needsUsername;
 	const gateClear = gameModal === null;
-	const accountSetup = needsUsername && gateClear && !editOpen;
+	const accountSetup =
+		needsUsername &&
+		!needsPrivacyAcceptance &&
+		gateClear &&
+		!editOpen;
 	const opened = (isFirstSetup && gateClear) || editOpen || accountSetup;
 
 	const [draft, setDraft] = useState('');

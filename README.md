@@ -98,6 +98,15 @@ npm run preview      # GitHub-style base: /sudoku/
 
 Optional cloud in dev: copy [`.env.example`](.env.example) → `.env.local` and set `VITE_SUPABASE_*` ([guide](docs/SUPABASE.md)).
 
+### Versioning
+
+| Field | In `package.json` | When to bump |
+|-------|-------------------|--------------|
+| **App** | `"version"` (semver) | After any code/config/docs change in the repo (including agent sessions). |
+| **Privacy policy** | `"privacyPolicyVersion"` | **Only** when the privacy policy document changes (`public/privacy/index.html` + in-app copy in `src/legal/PrivacyPolicyDocument.tsx`). Independent of app releases. |
+
+Signed-in users must accept the current `privacyPolicyVersion` (stored on their profile). Bumping it shows the in-app acceptance modal again.
+
 ---
 
 ## Deploy (GitHub Pages)

@@ -1,6 +1,7 @@
 import { normalizeAvatarSource } from '@/cloud/avatar/profileAvatarSource';
 import { getAuthSnapshot } from '@/cloud/auth/session';
 import { getSupabase } from '@/cloud/supabaseClient';
+import { PRIVACY_POLICY_VERSION } from '@/constants/privacyPolicyVersion';
 import { normalizePlayerName } from '@/player/playerName';
 
 export type AvatarSource = 'google' | 'custom' | 'initials';
@@ -15,10 +16,12 @@ export type ProfileRow = {
 	google_avatar_url: string | null;
 	dailies_played: number;
 	last_counted_daily_at: string | null;
+	privacy_policy_accepted_version: string | null;
+	privacy_policy_accepted_at: string | null;
 };
 
-const PROFILE_COLUMNS =
-	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played, last_counted_daily_at';
+export const PROFILE_COLUMNS =
+	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played, last_counted_daily_at, privacy_policy_accepted_version, privacy_policy_accepted_at';
 
 const PUBLIC_PROFILE_COLUMNS =
 	'id, display_name, updated_at, avatar_path, avatar_source, google_avatar_url, dailies_played, last_counted_daily_at';
@@ -88,7 +91,37 @@ export function mapProfileRow(data: Record<string, unknown>): ProfileRow {
 			typeof data.last_counted_daily_at === 'string'
 				? data.last_counted_daily_at
 				: null,
+		privacy_policy_accepted_version:
+			typeof data.privacy_policy_accepted_version === 'string'
+				? data.privacy_policy_accepted_version
+				: null,
+		privacy_policy_accepted_at:
+			typeof data.privacy_policy_accepted_at === 'string'
+				? data.privacy_policy_accepted_at
+				: null,
 	};
+}
+
+/** Records acceptance of the privacy policy for the current app version. */
+export async function acceptCurrentPrivacyPolicy(): Promise<ProfileRow | null> {
+	const supabase = getSupabase();
+	if (!supabase) return null;
+	const userId = getAuthSnapshot().user?.id;
+	if (!userId) return null;
+	const acceptedAt = new Date().toISOString();
+
+	const { data, error } = await supabase
+		.from('profiles')
+		.update({
+			privacy_policy_accepted_version: PRIVACY_POLICY_VERSION,
+			privacy_policy_accepted_at: acceptedAt,
+		})
+		.eq('id', userId)
+		.select(PROFILE_COLUMNS)
+		.maybeSingle();
+
+	if (error || !data) return null;
+	return mapProfileRow(data as Record<string, unknown>);
 }
 
 export async function fetchPublicProfile(

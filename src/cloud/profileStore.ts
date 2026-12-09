@@ -2,6 +2,7 @@ import { syncGoogleAvatarUrlIfNeeded } from '@/cloud/avatar/syncGoogleAvatarUrl'
 import { fetchMyProfile, type ProfileRow } from '@/cloud/profiles';
 import { getAuthSnapshot, subscribeAuth } from '@/cloud/auth/session';
 import { isSupabaseConfigured } from '@/cloud/env';
+import { hasAcceptedCurrentPrivacyPolicy } from '@/legal/privacyPolicyAcceptance';
 import { setPlayerName } from '@/player/playerName';
 
 let cached: ProfileRow | null = null;
@@ -18,6 +19,10 @@ export function getAccountProfile(): ProfileRow | null {
 
 export function accountNeedsUsername(): boolean {
 	return cached !== null && !cached.username_chosen;
+}
+
+export function accountNeedsPrivacyAcceptance(): boolean {
+	return cached !== null && !hasAcceptedCurrentPrivacyPolicy(cached);
 }
 
 export function subscribeAccountProfile(listener: () => void): () => void {

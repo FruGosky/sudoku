@@ -130,6 +130,82 @@
   border-top-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-4)) !important;
 }
 
+.privacy-policy-modal__content {
+  max-height: min(92vh, 40rem);
+  display: flex;
+  flex-direction: column;
+}
+
+.privacy-policy-modal {
+  min-height: 0;
+}
+
+.privacy-policy-modal__actions {
+  align-items: stretch;
+}
+
+.privacy-policy-modal__sign-out-btn,
+.privacy-policy-modal__accept-btn {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  height: auto;
+  min-height: 2.25rem;
+  padding-block: 0.35rem;
+}
+
+.privacy-policy-modal__accept-label {
+  display: inline;
+  line-height: 1.2;
+}
+
+.privacy-policy-modal__accept-policy::before {
+  content: ' ';
+}
+
+@media (max-width: 26rem) {
+  .privacy-policy-modal__accept-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.05rem;
+    font-size: 0.8rem;
+  }
+
+  .privacy-policy-modal__accept-policy::before {
+    content: none;
+  }
+}
+
+.privacy-policy-modal__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: min(52vh, 26rem);
+  max-height: min(52vh, 26rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--mantine-radius-md);
+  border: 1px solid light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.privacy-policy-document__meta {
+  margin-bottom: 0.75rem;
+}
+
+.privacy-policy-document code {
+  font-size: 0.85em;
+}
+
+.privacy-policy-document__table {
+  font-size: var(--mantine-font-size-sm);
+}
+
 .app-chrome__divider {
   height: 1px;
   margin-top: 0.85rem;

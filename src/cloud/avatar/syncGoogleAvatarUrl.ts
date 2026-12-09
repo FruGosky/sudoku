@@ -1,10 +1,11 @@
 import { getUserAvatarUrl } from '@/cloud/auth/avatarUrl';
-import { mapProfileRow, type ProfileRow } from '@/cloud/profiles';
+import {
+	PROFILE_COLUMNS,
+	mapProfileRow,
+	type ProfileRow,
+} from '@/cloud/profiles';
 import { getSupabase } from '@/cloud/supabaseClient';
 import type { User } from '@supabase/supabase-js';
-
-const PROFILE_COLUMNS =
-	'id, display_name, username_chosen, updated_at, avatar_path, avatar_source, google_avatar_url';
 
 /** Persist Google picture URL so other users (and anon) can load it from `profiles`. */
 export async function syncGoogleAvatarUrlIfNeeded(
