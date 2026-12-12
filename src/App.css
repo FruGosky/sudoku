@@ -1777,7 +1777,7 @@ body.game-over-fx .app-shell {
   }
 
   .number-pad {
-    gap: 0.25rem;
+    gap: 0.1rem;
   }
 
   .number-pad__key,
@@ -1785,6 +1785,31 @@ body.game-over-fx .app-shell {
   .number-pad__slot--empty {
     min-height: 40px;
     font-size: 1rem;
+  }
+}
+
+@media (max-width: 47.99em) {
+  .app-shell--game {
+    --app-game-edge-pad: 0.3rem;
+  }
+
+  /* Board + number pad use almost full viewport width; header/toolbar keep container padding */
+  .game-screen__board,
+  .game-screen__controls {
+    width: 100vw;
+    max-width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-left: max(var(--app-game-edge-pad), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--app-game-edge-pad), env(safe-area-inset-right, 0px));
+    box-sizing: border-box;
+  }
+
+  .game-screen__board .sudoku-grid {
+    max-width: none;
+  }
+
+  .number-pad {
+    gap: 0.12rem;
   }
 }
 
