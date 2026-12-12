@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="500" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1c7ed6"/>
+      <stop offset="1" stop-color="#228be6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="500" fill="url(#bg)"/>
+  <rect x="72" y="110" width="280" height="280" rx="48" fill="#fff" opacity="0.12"/>
+  <svg x="72" y="110" width="280" height="280" viewBox="0 0 512 512" fill="none" aria-hidden="true">
+
+	  <!-- Fills under grid so corner cells match white cell size (no stroke overlap) -->
+	  <rect width="512" height="512" rx="96" fill="#228be6"/>
+	  <rect x="96" y="96" width="320" height="320" rx="24" fill="#fff"/>
+	  <path
+	    fill="#1971c2"
+	    d="M 120 96 H 202.667 V 202.667 H 96 V 120 A 24 24 0 0 1 120 96 Z"
+	  />
+	  <path
+	    fill="#fab005"
+	    d="M 309.333 309.333 H 416 V 392 A 24 24 0 0 1 392 416 H 309.333 V 309.333 Z"
+	  />
+	  <g stroke="#228be6" stroke-width="14" stroke-linecap="square">
+	    <path d="M202.667 96v320M309.333 96v320"/>
+	    <path d="M96 202.667h320M96 309.333h320"/>
+	  </g>
+	  <text
+	    x="149.333"
+	    y="149.333"
+	    text-anchor="middle"
+	    dominant-baseline="central"
+	    font-family="system-ui,Segoe UI,sans-serif"
+	    font-size="64"
+	    font-weight="700"
+	    fill="#fff"
+	  >5</text>
+
+  </svg>
+  <text x="400" y="210" font-family="system-ui,Segoe UI,sans-serif" font-size="72" font-weight="700" fill="#fff">Sudoku</text>
+  <text x="400" y="275" font-family="system-ui,Segoe UI,sans-serif" font-size="36" font-weight="600" fill="#e7f5ff">Classic &amp; Killer</text>
+  <text x="400" y="330" font-family="system-ui,Segoe UI,sans-serif" font-size="26" font-weight="500" fill="#d0ebff">Daily puzzles · Notes · Leaderboards</text>
+</svg>
